@@ -125,7 +125,9 @@ export function vistaPrevia({ titulo = "Vista previa", documentos = [], tablas =
           <button class="primary vp-descargar">${escapar(textoBoton)}</button>
         </div>
       </div>`;
-    document.body.appendChild(fondo);
+    // Si hay una ventana abierta (p. ej. la ficha de una obra), la vista previa va dentro para quedar por encima
+    const host = [...document.querySelectorAll("dialog[open]")].pop() || document.body;
+    host.appendChild(fondo);
     const cuerpo = fondo.querySelector(".vp-cuerpo");
     const anteriorOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";

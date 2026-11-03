@@ -569,7 +569,8 @@
           estado: "porEmpezar", cliente: p.cliente.nombre || "", telefono: p.cliente.telefono || "",
           fechaInicio: "", fechaFinPrevista: "", fechaFinReal: "",
           venta: c.base, costePrevisto: c.coste || "", avanceManual: "",
-          fases: p.capitulos.filter(x => x.nombre).map(x => ({ nombre: x.nombre, avance: 0 })),
+          // Una fase por capítulo, con su importe para poder repartir los días del calendario
+          fases: p.capitulos.map((x, i) => ({ x, t: c.porCapitulo[i].total })).filter(o => o.x.nombre).map(o => ({ nombre: o.x.nombre, avance: 0, importe: o.t, dias: "" })),
           cobros: [], notas: `Creada desde el presupuesto ${p.numero}.`, actualizado: fechaLocal()
         }
       });

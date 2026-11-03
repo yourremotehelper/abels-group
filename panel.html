@@ -6,6 +6,8 @@
 <title>Abel's | Panel de obras</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css/styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
   .screen.panel { max-width: 1240px; }
   .acciones-top { display: flex; gap: 8px; }
@@ -78,6 +80,37 @@
   table.obras .chip { white-space: nowrap; margin: 0 2px 3px 0; }
   .guardado { font-size: 13px; color: var(--success-dark); }
 
+  /* Calendario de fases */
+  .fase-fila { display: grid; grid-template-columns: 22px minmax(140px, 1fr) 92px 140px 96px 160px 28px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .fase-fila:last-of-type { border-bottom: none; }
+  .fase-fila input { margin: 0 !important; height: 36px !important; font-size: 14px !important; }
+  .fase-fila .fn { font-size: 12px; color: var(--text-muted); text-align: right; }
+  .fase-fila label.mini { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+  .fase-fila label.mini input { width: 62px; text-align: right; padding-right: 4px; }
+  .fase-fila label.chk { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 12px; color: var(--text-secondary); line-height: 1.2; }
+  .fase-fila label.chk input { width: 18px; height: 18px !important; flex-shrink: 0; }
+  .fase-fila .fechas { font-size: 12px; color: var(--text-secondary); line-height: 1.3; }
+  .fase-fila .fechas.mal { color: var(--danger); font-weight: 600; }
+  .fase-fila .x { border: none; background: none; color: var(--text-muted); font-size: 16px; cursor: pointer; }
+  .fase-cab { display: grid; grid-template-columns: 22px minmax(140px, 1fr) 92px 140px 96px 160px 28px; gap: 8px; font-size: 11px; color: var(--text-muted); font-weight: 600; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+  .cal-resumen { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; margin: 0 0 10px; }
+  .cal-resumen b { font-variant-numeric: tabular-nums; }
+  .cal-resumen .mal { color: var(--danger); font-weight: 700; }
+  .repartir { display: inline-flex; align-items: center; gap: 6px; }
+  .repartir input { width: 64px; height: 34px; margin: 0; font-size: 14px; text-align: right; }
+  .ficha-cuerpo > * { min-width: 0; }
+  @media (max-width: 760px) {
+    .fase-cab { display: none; }
+    .fase-fila { grid-template-columns: 22px 1fr 1fr 28px; grid-template-areas: "n nom nom acc" "n dias hecho acc" "n orden orden acc" "n fechas fechas acc"; row-gap: 6px; }
+    .fase-fila > .fn { grid-area: n; align-self: start; padding-top: 10px; }
+    .fase-fila > .f-nom { grid-area: nom; }
+    .fase-fila > .f-dias { grid-area: dias; }
+    .fase-fila > .f-hecho { grid-area: hecho; }
+    .fase-fila > .f-orden { grid-area: orden; }
+    .fase-fila > .fechas { grid-area: fechas; }
+    .fase-fila > .f-acc { grid-area: acc; align-self: start; }
+  }
+
   /* Coste de la mano de obra */
   dialog.costes { width: min(520px, 94vw); border: none; border-radius: 14px; padding: 18px; }
   dialog.costes::backdrop { background: rgba(0,0,0,.35); }
@@ -136,6 +169,10 @@
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
   import { esAdmin, esc, euros, fechaLocal, fechaBonita, cargarConfig, horasTrabajadas } from "./js/registro.js";
   import { ESTADOS, FASES_TIPICAS, gestionPorDefecto, calcularObra, totales } from "./js/panel-calculos.js";
+  import { GANTT_CSS, ganttHTML, filasDeObra, repartirDias, fechaCorta, laborablesEntre } from "./js/calendario.js";
+  import { pdfCalendario } from "./js/calendario-pdf.js";
+  import { vistaPrevia } from "./js/vista-previa.js";
+  { const st = document.createElement("style"); st.textContent = GANTT_CSS; document.head.appendChild(st); }
 
   const $ = (id) => document.getElementById(id);
   const contenido = $("contenido");
@@ -144,7 +181,7 @@
   const nuevoId = () => Math.random().toString(36).slice(2, 10);
 
   let obras = [], datos = {}, empleados = [], tarifas = {}, costeDefecto = 0, cfg = null;
-  let calculadas = [], filtro = "activas", busqueda = "";
+  let calculadas = [], filtro = "activas", busqueda = "", vistaPanel = "lista";
 
   $("backBtn").addEventListener("click", () => (window.location.href = "dashboard.html"));
   $("recargarBtn").addEventListener("click", () => cargarTodo());
@@ -189,7 +226,7 @@
   };
 
   function recalcular() {
-    const op = { hoy: fechaLocal(), costeHora, horasTrabajadas: (a, b) => horasTrabajadas(a, b, cfg) };
+    const op = { hoy: fechaLocal(), costeHora, horasTrabajadas: (a, b) => horasTrabajadas(a, b, cfg), festivos: (cfg && cfg.festivos) || {} };
     calculadas = obras.map((o) => calcularObra(o, datos[o.id] || {}, op));
     pintar();
   }
@@ -239,21 +276,43 @@
           ${[["activas", "Activas"], ["enCurso", "En curso"], ["porEmpezar", "Por empezar"], ["parada", "Paradas"], ["presupuesto", "Presupuestadas"], ["terminada", "Terminadas"], ["todas", "Todas"]]
             .map(([k, n]) => `<div class="tab ${filtro === k ? "active" : ""}" data-filtro="${k}">${n}</div>`).join("")}
           <input type="text" id="buscar" placeholder="Buscar obra o cliente" value="${esc(busqueda)}">
+          <span style="margin-left:auto;display:flex;gap:6px;">
+            <div class="tab ${vistaPanel === "lista" ? "active" : ""}" data-vista="lista">📋 Lista</div>
+            <div class="tab ${vistaPanel === "calendario" ? "active" : ""}" data-vista="calendario">📅 Calendario</div>
+          </span>
         </div>
+        ${vistaPanel === "calendario" ? calendarioGeneral() : `
         <div class="tabla-wrap"><table class="obras">
           <thead><tr>
             <th></th><th>Obra</th><th>Avance y plazo</th><th class="num">Venta</th><th>Coste</th><th>Cobros</th><th class="num">Equipo (7 días)</th><th>Pendientes</th>
           </tr></thead>
           <tbody>${filas()}</tbody>
         </table></div>
-        <p class="sub" style="margin-top:10px;">Importes sin IVA. El coste suma los gastos apuntados y las horas trabajadas por su coste/hora (botón «Coste mano de obra»). La raya negra de la barra de avance marca dónde debería ir según el plazo.</p>
+        <p class="sub" style="margin-top:10px;">Importes sin IVA. El coste suma los gastos apuntados y las horas trabajadas por su coste/hora (botón «Coste mano de obra»). La raya negra de la barra de avance marca dónde debería ir según el plazo.</p>`}
       </div>`;
     contenido.innerHTML = html;
 
     contenido.querySelectorAll("[data-filtro]").forEach((el) => el.addEventListener("click", () => { filtro = el.dataset.filtro; pintar(); }));
+    contenido.querySelectorAll("[data-vista]").forEach((el) => el.addEventListener("click", () => { vistaPanel = el.dataset.vista; pintar(); }));
+    contenido.querySelectorAll("[data-fila]").forEach((el) => el.addEventListener("click", () => abrirFicha(el.dataset.fila)));
     const b = $("buscar");
     b.addEventListener("input", () => { busqueda = b.value.trim().toLowerCase(); const pos = b.selectionStart; pintar(); const nb = $("buscar"); nb.focus(); nb.setSelectionRange(pos, pos); });
     contenido.querySelectorAll("[data-obra]").forEach((el) => el.addEventListener("click", () => abrirFicha(el.dataset.obra)));
+  }
+
+  // Calendario de todas las obras: una fila por obra con sus fases
+  function calendarioGeneral() {
+    const lista = visibles().sort((a, b) => ((a.cal.inicio || "9") > (b.cal.inicio || "9") ? 1 : -1));
+    const con = lista.filter((r) => !r.cal.vacio), sin = lista.filter((r) => r.cal.vacio);
+    const filasG = con.map((r) => ({
+      etiqueta: esc(r.nombre), datos: r.id,
+      sub: r.cal.retraso ? `fin ${fechaCorta(r.cal.fin)} · ${r.cal.retraso} d tarde` : `${fechaCorta(r.cal.inicio)} – ${fechaCorta(r.cal.fin)}`,
+      subMal: r.cal.retraso > 0,
+      barras: r.cal.fases.filter((f) => !f.sinDias).map((f) => ({ ini: f.inicio, fin: f.fin, avance: f.avance, estado: f.estado, texto: "",
+        titulo: `${esc(f.nombre || "")}: ${fechaCorta(f.inicio)} – ${fechaCorta(f.fin)} · ${Math.round(f.avance)} %` }))
+    }));
+    return (con.length ? ganttHTML(filasG, { hoy: fechaLocal(), festivos: (cfg && cfg.festivos) || {}, cabecera: "Obra", pxDia: 15 }) : '<div class="placeholder">Ninguna obra de esta lista tiene calendario todavía.</div>') +
+      `<p class="sub" style="margin-top:10px;">Cada barra es una fase. Toca una obra para abrir su ficha.${sin.length ? ` Sin calendario: ${sin.map((r) => esc(r.nombre)).join(", ")} (en su ficha, pon la fecha de inicio y los días de cada fase).` : ""}</p>`;
   }
 
   function filas() {
@@ -292,7 +351,7 @@
   }
 
   function resultadoActual() {
-    const op = { hoy: fechaLocal(), costeHora, horasTrabajadas: (a, b) => horasTrabajadas(a, b, cfg) };
+    const op = { hoy: fechaLocal(), costeHora, horasTrabajadas: (a, b) => horasTrabajadas(a, b, cfg), festivos: (cfg && cfg.festivos) || {} };
     return calcularObra({ ...fichaObra, gestion: g }, datos[fichaObra.id] || {}, op);
   }
 
@@ -318,7 +377,7 @@
             <div><label>Cliente</label><input type="text" data-g="cliente" value="${esc(g.cliente)}"></div>
             <div><label>Teléfono</label><input type="text" data-g="telefono" value="${esc(g.telefono)}" inputmode="tel"></div>
             <div><label>Inicio</label><input type="date" data-g="fechaInicio" value="${esc(g.fechaInicio)}"></div>
-            <div><label>Fin previsto</label><input type="date" data-g="fechaFinPrevista" value="${esc(g.fechaFinPrevista)}"></div>
+            <div><label>Fin comprometido</label><input type="date" data-g="fechaFinPrevista" value="${esc(g.fechaFinPrevista)}"></div>
             <div><label>Precio de venta (sin IVA)</label><input type="number" step="0.01" data-g="venta" value="${esc(g.venta)}" placeholder="0,00"></div>
             <div><label>Coste previsto</label><input type="number" step="0.01" data-g="costePrevisto" value="${esc(g.costePrevisto)}" placeholder="0,00"></div>
             ${g.estado === "terminada" ? `<div class="todo"><label>Fecha de fin real</label><input type="date" data-g="fechaFinReal" value="${esc(g.fechaFinReal)}"></div>` : ""}
@@ -343,21 +402,9 @@
           ${!costeDefecto && !Object.values(tarifas).some((t) => t.costeHora) ? '<p class="sub" style="margin:10px 0 0;">⚠️ Aún no hay coste por hora de la mano de obra: pon uno en «Coste mano de obra» para que cuenten las horas.</p>' : ""}
         </div>
 
-        <div class="card">
-          <h3>Avance por fases · ${Math.round(r.avance)} %</h3>
-          ${g.fases.length ? g.fases.map((fa, i) => `
-            <div class="linea">
-              <input type="text" data-fase="${i}" data-k="nombre" value="${esc(fa.nombre)}" placeholder="Fase" aria-label="Fase">
-              <input type="number" min="0" max="100" step="5" data-fase="${i}" data-k="avance" value="${esc(fa.avance ?? 0)}" aria-label="% hecho" title="% hecho">
-              <button class="x" data-quitar-fase="${i}" title="Quitar fase" aria-label="Quitar fase">✕</button>
-            </div>`).join("") : `
-            <p class="sub" style="margin:0 0 8px;">Sin fases. Puedes poner el avance a mano o crear fases (el avance será la media de las fases).</p>
-            <label>Avance a mano (%)</label><input type="number" min="0" max="100" step="5" data-g="avanceManual" value="${esc(g.avanceManual)}">`}
-          <div class="mini-btns">
-            <button class="secondary" id="anadirFase">+ Fase</button>
-            ${g.fases.length ? "" : '<button class="secondary" id="fasesTipicas">Usar fases típicas de reforma</button>'}
-          </div>
-          ${r.tiempo !== null ? `<p class="sub" style="margin:10px 0 0;">Según el plazo debería ir por el ${pct(r.tiempo)}.</p>` : ""}
+        <div class="card ancho" id="calCard">
+          <h3>📅 Calendario y avance · ${Math.round(r.avance)} %</h3>
+          ${calendarioFicha(r)}
         </div>
 
         <div class="card ancho">
@@ -407,9 +454,34 @@
     f.querySelectorAll("[data-fase]").forEach((el) => {
       el.addEventListener("change", () => {
         const fa = g.fases[Number(el.dataset.fase)];
-        fa[el.dataset.k] = el.dataset.k === "avance" ? Math.min(100, Math.max(0, Number(el.value) || 0)) : el.value;
-        if (el.dataset.k === "avance") repintarConservando();
+        const k = el.dataset.k;
+        if (k === "avance") fa.avance = Math.min(100, Math.max(0, Number(el.value) || 0));
+        else if (k === "dias") fa.dias = el.value === "" ? "" : Math.max(1, Math.round(Number(el.value) || 1));
+        else if (k === "conAnterior") fa.conAnterior = el.checked;
+        else fa[k] = el.value;
+        if (k !== "nombre") repintarConservando();
       });
+    });
+    f.querySelectorAll("[data-mover-fase]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.moverFase), j = i + Number(b.dataset.dir);
+      if (j < 0 || j >= g.fases.length) return;
+      [g.fases[i], g.fases[j]] = [g.fases[j], g.fases[i]];
+      repintarConservando();
+    }));
+    $("repartirBtn")?.addEventListener("click", () => {
+      const total = Math.round(Number($("repartirDias").value) || 0);
+      if (total < g.fases.length) { alert(`Pon al menos ${g.fases.length} días (uno por fase).`); return; }
+      const d = repartirDias(g.fases, total);
+      g.fases.forEach((fa, i) => { fa.dias = d[i]; });
+      repintarConservando();
+    });
+    $("usarFinBtn")?.addEventListener("click", () => { g.fechaFinPrevista = $("usarFinBtn").dataset.fin; repintarConservando(); });
+    $("pdfCalBtn")?.addEventListener("click", () => {
+      const r2 = resultadoActual();
+      const pdf = pdfCalendario({ ...fichaObra, gestion: g }, r2.cal, { hoy: fechaLocal(), festivos: (cfg && cfg.festivos) || {} });
+      vistaPrevia({ titulo: `Calendario de ${fichaObra.nombre}`, documentos: [{ nombre: fichaObra.nombre, pdf }],
+        nota: "Así lo verá el cliente: fases y fechas, sin importes.",
+        onDescargar: () => pdf.save(`calendario_${(fichaObra.nombre || "obra").replace(/[\s/\\]+/g, "_")}.pdf`) });
     });
     f.querySelectorAll("[data-cobro]").forEach((el) => {
       el.addEventListener("change", () => {
@@ -440,6 +512,53 @@
       sessionStorage.setItem("obraActual", JSON.stringify({ id: fichaObra.id, nombre: fichaObra.nombre }));
       window.location.href = "obra.html";
     });
+  }
+
+  // Tarjeta de la ficha: fases con días, «a la vez que la anterior», % hecho, fechas calculadas y el Gantt
+  function calendarioFicha(r) {
+    const cal = r.cal;
+    const porI = {};
+    (cal.fases || []).forEach((x) => { porI[x.i] = x; });
+    const festivos = (cfg && cfg.festivos) || {};
+    const totalDias = g.fases.reduce((s, fa) => s + (Number(fa.dias) || 0), 0);
+    const resumen = cal.vacio ? "" : `<div class="cal-resumen">
+        <span>Empieza <b>${fechaBonita(cal.inicio)}</b></span>
+        <span>Termina <b class="${cal.retraso ? "mal" : ""}">${fechaBonita(cal.fin)}</b>${cal.fin !== cal.finPlan ? ` <span class="sub">(al principio: ${fechaBonita(cal.finPlan)})</span>` : ""}</span>
+        <span>${laborablesEntre(cal.inicio, cal.fin, festivos) + 1} días laborables</span>
+        ${cal.comprometido ? (cal.retraso ? `<span class="mal">⚠️ ${cal.retraso} día${cal.retraso > 1 ? "s" : ""} después del fin comprometido (${fechaBonita(cal.comprometido)})</span>` : `<span style="color:var(--success-dark);">✓ dentro del fin comprometido (${fechaBonita(cal.comprometido)})</span>`) : ""}
+      </div>`;
+    const filasF = g.fases.map((fa, i) => {
+      const x = porI[i];
+      const fechas = !x || x.sinDias ? '<span class="sub">pon los días</span>'
+        : `${fechaCorta(x.inicio)} – ${fechaCorta(x.fin)}${x.retrasada ? `<br>retrasada (debía acabar el ${fechaCorta(x.finPlan)})` : x.desplazada ? "<br>desplazada por retrasos" : x.estado === "hecha" ? "<br>✓ terminada" : ""}`;
+      return `<div class="fase-fila">
+        <span class="fn">${i + 1}</span>
+        <input type="text" class="f-nom" data-fase="${i}" data-k="nombre" value="${esc(fa.nombre)}" placeholder="Fase" aria-label="Nombre de la fase">
+        <label class="mini f-dias">Días <input type="number" min="1" step="1" data-fase="${i}" data-k="dias" value="${esc(fa.dias ?? "")}" aria-label="Días laborables"></label>
+        <label class="chk f-orden" title="Empieza el mismo día que la fase anterior"><input type="checkbox" data-fase="${i}" data-k="conAnterior" ${fa.conAnterior ? "checked" : ""} ${i === 0 ? "disabled" : ""}> a la vez que la anterior</label>
+        <label class="mini f-hecho">% hecho <input type="number" min="0" max="100" step="5" data-fase="${i}" data-k="avance" value="${esc(fa.avance ?? 0)}" aria-label="% hecho"></label>
+        <span class="fechas ${x && (x.retrasada || x.desplazada) ? "mal" : ""}">${fechas}</span>
+        <span class="f-acc" style="display:flex;flex-direction:column;align-items:center;">
+          <button class="x" data-mover-fase="${i}" data-dir="-1" title="Subir" aria-label="Subir fase" ${i === 0 ? 'style="visibility:hidden"' : ""}>↑</button>
+          <button class="x" data-quitar-fase="${i}" title="Quitar fase" aria-label="Quitar fase">✕</button>
+        </span>
+      </div>`;
+    }).join("");
+    return `${resumen}
+      ${g.fases.length ? `<div class="fase-cab"><span></span><span>Fase</span><span>Duración</span><span>Orden</span><span>Hecho</span><span>Fechas</span><span></span></div>${filasF}` : `
+        <p class="sub" style="margin:0 0 8px;">Sin fases. Crea fases para tener calendario (el avance será la media de las fases) o pon el avance a mano.</p>
+        <label>Avance a mano (%)</label><input type="number" min="0" max="100" step="5" data-g="avanceManual" value="${esc(g.avanceManual)}">`}
+      <div class="mini-btns">
+        <button class="secondary" id="anadirFase">+ Fase</button>
+        ${g.fases.length ? "" : '<button class="secondary" id="fasesTipicas">Usar fases típicas de reforma</button>'}
+        ${g.fases.length ? `<span class="repartir"><button class="secondary" id="repartirBtn">Repartir</button><input type="number" id="repartirDias" min="1" value="${totalDias || g.fases.length * 5}" aria-label="Días laborables en total"><span class="sub">días ${g.fases.some((fa) => Number(fa.importe)) ? "según el importe de cada fase" : "a partes iguales"}</span></span>` : ""}
+        ${!cal.vacio && cal.fin !== g.fechaFinPrevista ? `<button class="secondary" id="usarFinBtn" data-fin="${cal.fin}">Usar ${fechaCorta(cal.fin)} como fin comprometido</button>` : ""}
+        ${!cal.vacio ? '<button class="secondary" id="pdfCalBtn">📄 PDF del calendario</button>' : ""}
+      </div>
+      ${!g.fechaInicio && g.fases.length ? '<p class="sub" style="margin:10px 0 0;color:var(--accent-dark);">Pon la fecha de <b>Inicio</b> (arriba, en Datos de la obra) para ver el calendario.</p>' : ""}
+      ${cal.vacio ? "" : `<div style="margin-top:14px;">${ganttHTML(filasDeObra(cal), { hoy: fechaLocal(), festivos, limite: cal.comprometido || "", pxDia: 17 })}</div>
+        <p class="sub" style="margin:8px 0 0;">Días laborables (sin fines de semana ni festivos). Si una fase debía estar terminada y no llega al 100 %, se alarga desde hoy con lo que le falta y las siguientes se mueven solas. El % lo actualiza el encargado en su parte diario.</p>`}
+      ${r.tiempo !== null && cal.vacio ? `<p class="sub" style="margin:10px 0 0;">Según el plazo debería ir por el ${pct(r.tiempo)}.</p>` : ""}`;
   }
 
   let sinGuardar = false;

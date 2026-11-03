@@ -2,6 +2,8 @@
 // Sin dependencias (se puede probar fuera del navegador).
 // Todos los importes son SIN IVA.
 
+import { calcularCalendario, fechaCorta } from "./calendario.js";
+
 export const ESTADOS = {
   presupuesto: "Presupuestada",
   porEmpezar: "Por empezar",
@@ -87,6 +89,9 @@ export function calcularObra(obra, d, op) {
   else r.avance = Math.min(100, Math.max(0, num(g.avanceManual)));
   if (g.estado === "terminada") r.avance = 100;
 
+  // --- Calendario de fases (Gantt) ---
+  r.cal = calcularCalendario(g, op.hoy || aTextoHoy(hoy), op.festivos || {});
+
   // --- Plazo ---
   const ini = fecha(g.fechaInicio), fin = fecha(g.fechaFinPrevista);
   r.tiempo = null; r.diasRestantes = null;
@@ -129,9 +134,18 @@ export function calcularObra(obra, d, op) {
   return r;
 }
 
+function aTextoHoy(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+
 function avisos(r, hoy) {
   const a = [];
   const activa = r.estado === "enCurso" || r.estado === "parada";
+  if (r.cal && !r.cal.vacio && (activa || r.estado === "porEmpezar")) {
+    if (r.cal.retraso > 0)
+      a.push({ nivel: "alta", tipo: "calendario", texto: `El calendario acaba el ${fechaCorta(r.cal.fin)}: ${r.cal.retraso} día${r.cal.retraso > 1 ? "s" : ""} laborable${r.cal.retraso > 1 ? "s" : ""} después del fin comprometido (${fechaCorta(r.cal.comprometido)})` });
+    const tarde = r.cal.fases.filter((f) => f.retrasada);
+    if (tarde.length)
+      a.push({ nivel: "media", tipo: "calendario", texto: `${tarde.length === 1 ? "Fase retrasada" : tarde.length + " fases retrasadas"}: ${tarde.map((f) => `${f.nombre} (debía acabar el ${fechaCorta(f.finPlan)})`).join(", ")}` });
+  }
   const eur = (n) => { const v = Math.round(n); return (v < 0 ? "-" : "") + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €"; };
   if (activa && r.diasRestantes !== null && r.diasRestantes < 0)
     a.push({ nivel: "alta", tipo: "plazo", texto: `Fuera de plazo: ${-r.diasRestantes} día${r.diasRestantes === -1 ? "" : "s"} de retraso (avance ${Math.round(r.avance)} %)` });
