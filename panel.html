@@ -225,8 +225,15 @@
     return t && t.costeHora !== undefined && t.costeHora !== "" ? Number(t.costeHora) : costeDefecto;
   };
 
+  // Precio de la hora extra (el mismo de «Pagos y recibís»)
+  const costeExtra = (empId) => {
+    const t = tarifas[empId] || {};
+    const v = t.precioHoraExtra !== undefined && t.precioHoraExtra !== "" && t.precioHoraExtra !== null ? t.precioHoraExtra : t.precioHora;
+    return Number(v) || 0;
+  };
+
   function recalcular() {
-    const op = { hoy: fechaLocal(), costeHora, horasTrabajadas: (a, b) => horasTrabajadas(a, b, cfg), festivos: (cfg && cfg.festivos) || {} };
+    const op = { hoy: fechaLocal(), costeHora, costeExtra, horasTrabajadas: (a, b) => horasTrabajadas(a, b, cfg), festivos: (cfg && cfg.festivos) || {} };
     calculadas = obras.map((o) => calcularObra(o, datos[o.id] || {}, op));
     pintar();
   }
@@ -288,7 +295,7 @@
           </tr></thead>
           <tbody>${filas()}</tbody>
         </table></div>
-        <p class="sub" style="margin-top:10px;">Importes sin IVA. El coste suma los gastos apuntados y las horas trabajadas por su coste/hora (botón «Coste mano de obra»). La raya negra de la barra de avance marca dónde debería ir según el plazo.</p>`}
+        <p class="sub" style="margin-top:10px;">Importes sin IVA. El coste suma los gastos apuntados y las horas trabajadas por su coste/hora (botón «Coste mano de obra»); las horas extra van al precio de la hora extra de «Pagos y recibís». La raya negra de la barra de avance marca dónde debería ir según el plazo.</p>`}
       </div>`;
     contenido.innerHTML = html;
 
@@ -351,7 +358,7 @@
   }
 
   function resultadoActual() {
-    const op = { hoy: fechaLocal(), costeHora, horasTrabajadas: (a, b) => horasTrabajadas(a, b, cfg), festivos: (cfg && cfg.festivos) || {} };
+    const op = { hoy: fechaLocal(), costeHora, costeExtra, horasTrabajadas: (a, b) => horasTrabajadas(a, b, cfg), festivos: (cfg && cfg.festivos) || {} };
     return calcularObra({ ...fichaObra, gestion: g }, datos[fichaObra.id] || {}, op);
   }
 

@@ -18,6 +18,7 @@ export const GRUPOS = {
       { id: "ausencias", icono: "🗓️", nombre: "Ausencias y vacaciones", url: "ausencias.html" },
       { id: "extras", icono: "⏱️", nombre: "Horas extra", url: "horas-extra.html" },
       { id: "pagos", icono: "💶", nombre: "Pagos y recibís", url: "pagos.html", soloAdmin: true },
+      { id: "coste", icono: "🧮", nombre: "Coste por obra", url: "coste-personal.html", soloAdmin: true },
       { id: "exportar", icono: "📤", nombre: "Exportar asistencia", url: "exportar.html" }
     ]
   },

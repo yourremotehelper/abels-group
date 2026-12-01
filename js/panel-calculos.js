@@ -36,6 +36,15 @@ function horasFichaje(f, horasTrabajadas) {
   return Math.max(0, (c * 60 + d - a * 60 - b) / 60);
 }
 
+// Coste de un fichaje: las horas extra van a su precio (el de «Pagos») si lo hay; el resto, al coste/hora normal
+function costeFichaje(f, h, op) {
+  const normal = num(op.costeHora(f.empleadoId));
+  const pExtra = op.costeExtra ? num(op.costeExtra(f.empleadoId)) : 0;
+  const extra = Math.min(h, Math.max(0, num(f.horasExtra)));
+  if (!pExtra || !extra) return h * normal;
+  return (h - extra) * normal + extra * pExtra;
+}
+
 export function gestionPorDefecto(g = {}) {
   return {
     estado: "enCurso", cliente: "", telefono: "", fechaInicio: "", fechaFinPrevista: "", fechaFinReal: "",
@@ -49,7 +58,7 @@ export function gestionPorDefecto(g = {}) {
 /**
  * obra: { id, nombre, direccion, gestion }
  * d: { fichajes, gastos, necesidades, incidencias }
- * op: { hoy: "2026-10-16", costeHora: (empleadoId) => €/h, horasTrabajadas?: fn }
+ * op: { hoy: "2026-10-16", costeHora: (empleadoId) => €/h, costeExtra?: (empleadoId) => €/h extra, horasTrabajadas?: fn }
  */
 export function calcularObra(obra, d, op) {
   const g = gestionPorDefecto(obra.gestion);
@@ -64,7 +73,8 @@ export function calcularObra(obra, d, op) {
   for (const f of d.fichajes || []) {
     const h = horasFichaje(f, op.horasTrabajadas);
     horas += h;
-    costeMO += h * num(op.costeHora(f.empleadoId));
+    const cf = costeFichaje(f, h, op);
+    costeMO += cf;
     const fd = fecha(f.fecha);
     if (fd && fd >= hace7 && fd <= hoy) { horas7 += h; personas7.add(f.empleadoId || f.empleadoNombre); }
     if (f.fecha && (!ultima || f.fecha > ultima)) ultima = f.fecha;
@@ -72,7 +82,7 @@ export function calcularObra(obra, d, op) {
     porTrabajador[k] = porTrabajador[k] || { nombre: f.empleadoNombre || "Sin nombre", horas: 0, dias: 0, coste: 0 };
     porTrabajador[k].horas += h;
     porTrabajador[k].dias += 1;
-    porTrabajador[k].coste += h * num(op.costeHora(f.empleadoId));
+    porTrabajador[k].coste += cf;
   }
   r.horas = horas; r.horas7 = horas7; r.personas7 = personas7.size; r.costeMO = costeMO;
   r.trabajadores = Object.values(porTrabajador).sort((a, b) => b.horas - a.horas);

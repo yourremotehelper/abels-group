@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Abel's | RRHH</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+  /* Pantalla pensada para el ordenador de la oficina */
+  .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+  .filtros > div { min-width: 0; }
+  .filtros input, .filtros select { margin-bottom: 0; }
+  .tabla-wrap { overflow-x: auto; }
+  table.cp { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.cp th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: 8px 6px; border-bottom: 2px solid var(--border); white-space: nowrap; }
+  table.cp td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.cp td.num, table.cp th.num { text-align: right; white-space: nowrap; }
+  table.cp input[type="number"] { width: 100px; height: 34px; margin: 0; text-align: right; padding: 0 8px; font-size: 14px; }
+  table.cp tr.total td { font-weight: 700; border-top: 2px solid var(--border); border-bottom: none; }
+  .importe { font-weight: 700; }
+  .desglose > td { background: var(--bg); font-size: 13px; color: var(--text-secondary); }
+  .desglose table { width: 100%; border-collapse: collapse; }
+  .desglose th, .desglose td { padding: 4px 6px; text-align: left; font-size: 12px; border: none; }
+  .desglose td.n, .desglose th.n { text-align: right; }
+  .aviso { background: #FFF4E5; border: 1px solid #F3C98B; color: #7A4A00; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin: 0 0 12px; }
+  .acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .acciones button { width: auto; padding: 0 18px; }
+  .cab-card { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cab-card h1 { font-size: 16px; margin: 0; }
+  .falta { color: var(--danger); font-weight: 400; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="screen ancha">
+  <div class="topbar">
+    <button class="icon-btn" id="backBtn" title="Volver" aria-label="Volver">&#8592;</button>
+    <div class="topbar-info">
+      <p class="topbar-obra">👥 RRHH</p>
+      <p class="topbar-title">🧮 Coste de personal por obra</p>
+    </div>
+  </div>
+  <nav class="secciones" id="secciones"></nav>
+
+  <div class="card">
+    <div class="filtros">
+      <div><label for="mes">Mes</label><input type="month" id="mes"></div>
+      <div><button class="primary" id="calcularBtn" style="height:44px;">Calcular</button></div>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:10px 0 0;">
+      Se cuentan las horas apuntadas en «Registro de asistencia» en cada obra.
+      <b>Horas normales</b> = horas trabajadas (entrada a salida, quitando el descanso) menos las horas extra.
+      Cada tipo de hora se multiplica por el precio de ese trabajador (abajo, en «Precios por hora»).
+    </p>
+  </div>
+
+  <div class="card">
+    <div id="avisos"></div>
+    <div class="tabla-wrap">
+      <table class="cp">
+        <thead>
+          <tr>
+            <th>Obra</th>
+            <th class="num">Trabajadores</th>
+            <th class="num">Horas normales</th>
+            <th class="num">Coste normales</th>
+            <th class="num">Horas extra</th>
+            <th class="num">Coste extra</th>
+            <th class="num">Total personal</th>
+          </tr>
+        </thead>
+        <tbody id="cuerpo"><tr><td colspan="7"><div class="loading">Cargando...</div></td></tr></tbody>
+      </table>
+    </div>
+    <div class="acciones">
+      <button class="primary" id="excelBtn" disabled>Descargar resumen (Excel)</button>
+      <button class="secondary" id="pdfBtn" disabled style="height:46px;">Descargar resumen (PDF)</button>
+    </div>
+    <p id="msg" style="font-size:13px;color:var(--text-muted);margin:10px 0 0;"></p>
+  </div>
+
+  <div class="card">
+    <div class="cab-card">
+      <h1>💶 Precios por hora</h1>
+      <button class="link-btn" id="verPrecios">mostrar</button>
+    </div>
+    <div id="preciosBox" hidden>
+      <p style="font-size:12px;color:var(--text-muted);margin:8px 0;">
+        <b>Hora normal</b>: lo que le cuesta a la empresa cada hora normal de ese trabajador. Es el mismo dato que «Coste mano de obra» del Panel de obras.
+        <b>Hora extra</b>: el precio de la hora extra. Es el mismo que se usa en «Pagos y recibís».
+        Si una casilla de hora normal se deja vacía, se usa el precio por defecto.
+      </p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+        <label for="normalDef" style="margin:0;">Hora normal por defecto (€/h)</label>
+        <input type="number" id="normalDef" min="0" step="0.01" placeholder="p. ej. 18" style="width:120px;height:36px;margin:0;">
+      </div>
+      <div class="tabla-wrap">
+        <table class="cp">
+          <thead><tr><th>Trabajador</th><th class="num">€/hora normal</th><th class="num">€/hora extra</th></tr></thead>
+          <tbody id="precios"></tbody>
+        </table>
+      </div>
+      <div class="acciones">
+        <button class="primary" id="guardarPrecios">Guardar precios y recalcular</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { requireAuth } from "./js/auth.js";
+  import { pintarSecciones } from "./js/menu.js";
+  import { vistaPrevia, tablasDeExcelJS } from "./js/vista-previa.js";
+  import { db } from "./js/firebase-config.js";
+  import { collection, getDocs, doc, setDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { esAdmin, esc, fechaLocal, euros, nombreDocumento, cargarConfig, horasTrabajadas } from "./js/registro.js";
+  import { EMPRESA, nuevoPDF, cabeceraPDF } from "./js/documentos.js";
+  import { calcularCostePersonal } from "./js/coste-personal.js";
+  pintarSecciones("rrhh", "coste");
+
+  const $ = id => document.getElementById(id);
+  $("backBtn").addEventListener("click", () => window.location.href = "dashboard.html");
+
+  let obras = [], empleados = [], tarifas = {}, normalDefecto = 0, cfg = null;
+  let resultado = null, mesCalculado = "";
+  const h = n => (Math.round(n * 100) / 100).toLocaleString("es-ES", { maximumFractionDigits: 2 });
+  const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  const nombreMes = m => { const [y, n] = m.split("-").map(Number); return `${MESES[n - 1]} de ${y}`; };
+  const Mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+  // ---------- Precios ----------
+  const vacio = v => v === undefined || v === null || v === "";
+  const precioNormal = id => { const t = tarifas[id] || {}; return vacio(t.costeHora) ? normalDefecto : Number(t.costeHora) || 0; };
+  const precioExtra = id => {
+    const t = tarifas[id] || {};
+    const v = !vacio(t.precioHoraExtra) ? t.precioHoraExtra : t.precioHora;   // igual que en Pagos
+    return Number(v) || 0;
+  };
+
+  // ---------- Datos ----------
+  async function cargarBase() {
+    const [oSnap, eSnap, tSnap, config] = await Promise.all([
+      getDocs(collection(db, "obras")),
+      getDocs(collection(db, "empleados")),
+      getDocs(collection(db, "tarifas")).catch(err => { console.error(err); return { docs: [] }; }),
+      cargarConfig()
+    ]);
+    cfg = config;
+    obras = oSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    empleados = eSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    tarifas = {}; normalDefecto = 0;
+    tSnap.docs.forEach(d => {
+      if (d.id === "_empresa") normalDefecto = Number(d.data().costeHoraDefecto) || 0;
+      else tarifas[d.id] = d.data();
+    });
+  }
+
+  async function calcular() {
+    const mes = $("mes").value;
+    if (!mes) { $("msg").textContent = "Elige un mes."; return; }
+    mesCalculado = mes;
+    $("cuerpo").innerHTML = '<tr><td colspan="7"><div class="loading">Calculando...</div></td></tr>';
+    $("msg").textContent = "";
+    const [y, m] = mes.split("-").map(Number);
+    const desde = `${mes}-01`, hasta = fechaLocal(new Date(y, m, 0));
+    try {
+      const fichajesPorObra = {};
+      await Promise.all(obras.map(async o => {
+        const s = await getDocs(query(collection(db, "obras", o.id, "fichajes"), where("fecha", ">=", desde), where("fecha", "<=", hasta)));
+        fichajesPorObra[o.id] = s.docs.map(d => d.data());
+      }));
+      resultado = calcularCostePersonal({
+        obras, empleados, fichajesPorObra,
+        horasTrabajadas: (a, b) => horasTrabajadas(a, b, cfg),
+        precioNormal, precioExtra
+      });
+      pintar();
+    } catch (err) {
+      console.error(err);
+      $("cuerpo").innerHTML = `<tr><td colspan="7"><div class="placeholder">No se han podido leer los fichajes.<br><span style="font-size:11px;">${esc(err.message || err)}</span></div></td></tr>`;
+    }
+  }
+
+  // ---------- Pantalla ----------
+  function pintar() {
+    const r = resultado;
+    const avisos = [];
+    if (r.sinPrecioNormal.length) avisos.push(`Falta el precio de la hora normal de: <b>${r.sinPrecioNormal.map(esc).join(", ")}</b>. Ponlo en «Precios por hora» (abajo).`);
+    if (r.sinPrecioExtra.length) avisos.push(`Falta el precio de la hora extra de: <b>${r.sinPrecioExtra.map(esc).join(", ")}</b>.`);
+    if (r.sinHoras) avisos.push(`Hay ${r.sinHoras} fichaje${r.sinHoras === 1 ? "" : "s"} sin hora de entrada o de salida: solo cuentan sus horas extra.`);
+    $("avisos").innerHTML = avisos.map(a => `<p class="aviso">⚠️ ${a}</p>`).join("");
+
+    if (!r.obras.length) {
+      $("cuerpo").innerHTML = `<tr><td colspan="7"><div class="placeholder">No hay horas apuntadas en ${nombreMes(mesCalculado)}.</div></td></tr>`;
+      $("excelBtn").disabled = $("pdfBtn").disabled = true;
+      return;
+    }
+    $("cuerpo").innerHTML = r.obras.map((o, i) => `
+      <tr>
+        <td><button class="link-btn b-ver" data-i="${i}" style="font-size:14px;color:var(--text);text-decoration:none;font-weight:600;text-align:left;">${esc(o.nombre)} &#9662;</button></td>
+        <td class="num">${o.trabajadores.length}</td>
+        <td class="num">${h(o.horasNormales)} h</td>
+        <td class="num">${euros(o.costeNormales)}</td>
+        <td class="num">${h(o.horasExtra)} h</td>
+        <td class="num">${euros(o.costeExtra)}</td>
+        <td class="num importe">${euros(o.total)}</td>
+      </tr>
+      <tr class="desglose" data-i="${i}" hidden>
+        <td colspan="7">
+          <table>
+            <tr><th>Trabajador</th><th class="n">Días</th><th class="n">Horas normales</th><th class="n">€/h</th><th class="n">Coste normales</th><th class="n">Horas extra</th><th class="n">€/h extra</th><th class="n">Coste extra</th><th class="n">Total</th></tr>
+            ${o.trabajadores.map(t => `<tr>
+              <td>${esc(t.nombre)}</td><td class="n">${t.dias}</td>
+              <td class="n">${h(t.horasNormales)} h</td><td class="n">${t.horasNormales && !t.precioNormal ? '<span class="falta">falta precio</span>' : euros(t.precioNormal)}</td><td class="n">${euros(t.costeNormales)}</td>
+              <td class="n">${h(t.horasExtra)} h</td><td class="n">${t.horasExtra && !t.precioExtra ? '<span class="falta">falta precio</span>' : euros(t.precioExtra)}</td><td class="n">${euros(t.costeExtra)}</td>
+              <td class="n"><b>${euros(t.total)}</b></td></tr>`).join("")}
+          </table>
+        </td>
+      </tr>`).join("") + `
+      <tr class="total">
+        <td>Total ${nombreMes(mesCalculado)}</td>
+        <td class="num">${r.totales.trabajadores}</td>
+        <td class="num">${h(r.totales.horasNormales)} h</td>
+        <td class="num">${euros(r.totales.costeNormales)}</td>
+        <td class="num">${h(r.totales.horasExtra)} h</td>
+        <td class="num">${euros(r.totales.costeExtra)}</td>
+        <td class="num importe">${euros(r.totales.total)}</td>
+      </tr>`;
+    $("cuerpo").querySelectorAll(".b-ver").forEach(b => b.addEventListener("click", () => {
+      const fila = $("cuerpo").querySelector(`tr.desglose[data-i="${b.dataset.i}"]`);
+      fila.hidden = !fila.hidden;
+    }));
+    $("excelBtn").disabled = $("pdfBtn").disabled = false;
+  }
+
+  function pintarPrecios() {
+    $("normalDef").value = normalDefecto || "";
+    const activos = empleados.filter(e => e.activo !== false).sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
+    $("precios").innerHTML = activos.map(e => {
+      const t = tarifas[e.id] || {};
+      return `<tr>
+        <td>${esc(e.nombre || "Sin nombre")}</td>
+        <td class="num"><input type="number" min="0" step="0.01" data-emp="${e.id}" data-campo="costeHora" value="${vacio(t.costeHora) ? "" : esc(t.costeHora)}" placeholder="${normalDefecto || ""}" aria-label="Precio hora normal de ${esc(e.nombre || "")}"></td>
+        <td class="num"><input type="number" min="0" step="0.5" data-emp="${e.id}" data-campo="precioHoraExtra" value="${precioExtra(e.id) || ""}" placeholder="0" aria-label="Precio hora extra de ${esc(e.nombre || "")}"></td>
+      </tr>`;
+    }).join("") || '<tr><td colspan="3">No hay empleados en el directorio.</td></tr>';
+  }
+
+  $("verPrecios").addEventListener("click", () => {
+    const box = $("preciosBox");
+    box.hidden = !box.hidden;
+    $("verPrecios").textContent = box.hidden ? "mostrar" : "ocultar";
+  });
+
+  $("guardarPrecios").addEventListener("click", async () => {
+    const btn = $("guardarPrecios");
+    btn.disabled = true; btn.textContent = "Guardando...";
+    try {
+      const def = $("normalDef").value === "" ? 0 : Number($("normalDef").value);
+      const cambios = [];
+      if (def !== normalDefecto) cambios.push(setDoc(doc(db, "tarifas", "_empresa"), { costeHoraDefecto: def }, { merge: true }));
+      normalDefecto = def;
+      const porEmp = {};
+      $("precios").querySelectorAll("input[data-emp]").forEach(inp => {
+        const id = inp.dataset.emp, campo = inp.dataset.campo;
+        const v = inp.value === "" ? "" : Number(inp.value);
+        const antes = campo === "precioHoraExtra" ? (precioExtra(id) || "") : (vacio((tarifas[id] || {}).costeHora) ? "" : tarifas[id].costeHora);
+        if (String(antes) !== String(v)) (porEmp[id] ||= {})[campo] = v;
+      });
+      Object.entries(porEmp).forEach(([id, datos]) => {
+        tarifas[id] = { ...(tarifas[id] || {}), ...datos };
+        cambios.push(setDoc(doc(db, "tarifas", id), datos, { merge: true }));
+      });
+      await Promise.all(cambios);
+      pintarPrecios();
+      if (mesCalculado) await calcular();
+      $("msg").textContent = "Precios guardados.";
+    } catch (err) {
+      console.error(err);
+      alert("No se han podido guardar los precios: " + (err.message || err));
+    } finally {
+      btn.disabled = false; btn.textContent = "Guardar precios y recalcular";
+    }
+  });
+
+  $("calcularBtn").addEventListener("click", calcular);
+  $("mes").addEventListener("change", calcular);
+
+  // ---------- Excel ----------
+  $("excelBtn").addEventListener("click", async () => {
+    if (!window.ExcelJS) { $("msg").textContent = "No se ha podido cargar el generador de Excel. Revisa la conexión y recarga."; return; }
+    const r = resultado;
+    const wb = new ExcelJS.Workbook();
+    wb.creator = EMPRESA.nombre;
+    const NARANJA = "FFD85A30", GRIS = "FFF0ECE6";
+    const EUR = '#,##0.00 "€"', HORAS = '#,##0.0#';
+    const borde = { top: { style: "thin", color: { argb: "FFD9D4CC" } }, bottom: { style: "thin", color: { argb: "FFD9D4CC" } } };
+    const titulo = `Coste de personal por obra · ${Mayus(nombreMes(mesCalculado))}`;
+
+    function cabeceraHoja(ws, nCols) {
+      ws.pageSetup = { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+        margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 }, printTitlesRow: "4:4" };
+      ws.mergeCells(1, 1, 1, nCols);
+      ws.getCell(1, 1).value = titulo;
+      ws.getCell(1, 1).font = { bold: true, size: 14 };
+      ws.mergeCells(2, 1, 2, nCols);
+      ws.getCell(2, 1).value = `${EMPRESA.nombre} · CIF ${EMPRESA.cif}`;
+      ws.getCell(2, 1).font = { size: 10, color: { argb: "FF5F5E5A" } };
+    }
+    function filaTitulos(ws, titulos) {
+      const fila = ws.getRow(4);
+      titulos.forEach((t, i) => {
+        const c = fila.getCell(i + 1);
+        c.value = t;
+        c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NARANJA } };
+        c.alignment = { vertical: "middle", horizontal: i === 0 ? "left" : "center", wrapText: true };
+      });
+      fila.height = 30;
+    }
+    function filaTotal(ws, n, primera, ultima, cols) {
+      const t = ws.getRow(n);
+      t.getCell(1).value = "TOTAL";
+      Object.entries(cols).forEach(([col, [v, fmt]]) => {
+        const c = t.getCell(col);
+        c.value = { formula: `SUM(${col}${primera}:${col}${ultima})`, result: Math.round(v * 100) / 100 };
+        c.numFmt = fmt;
+      });
+      t.eachCell(c => { c.font = { bold: true }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: GRIS } }; c.border = { top: { style: "medium" } }; });
+    }
+
+    // Hoja 1: resumen por obra
+    const ws = wb.addWorksheet("Resumen por obra", { views: [{ state: "frozen", ySplit: 4 }] });
+    const tit = ["Obra", "Trabajadores", "Horas normales", "Coste horas normales", "Horas extra", "Coste horas extra", "Total personal"];
+    cabeceraHoja(ws, tit.length);
+    filaTitulos(ws, tit);
+    ws.columns = [{ width: 34 }, { width: 12 }, { width: 12 }, { width: 15 }, { width: 11 }, { width: 15 }, { width: 15 }];
+    r.obras.forEach((o, i) => {
+      const n = 5 + i;
+      const fila = ws.getRow(n);
+      fila.values = [o.nombre, o.trabajadores.length, o.horasNormales, o.costeNormales, o.horasExtra, o.costeExtra, { formula: `D${n}+F${n}`, result: o.total }];
+      [3, 5].forEach(c => fila.getCell(c).numFmt = HORAS);
+      [4, 6, 7].forEach(c => fila.getCell(c).numFmt = EUR);
+      fila.eachCell(c => c.border = borde);
+    });
+    const ult = 4 + r.obras.length;
+    ws.getRow(ult + 1).getCell(2).value = r.totales.trabajadores;
+    filaTotal(ws, ult + 1, 5, ult, { C: [r.totales.horasNormales, HORAS], D: [r.totales.costeNormales, EUR], E: [r.totales.horasExtra, HORAS], F: [r.totales.costeExtra, EUR], G: [r.totales.total, EUR] });
+
+    // Hoja 2: detalle por obra y trabajador
+    const wd = wb.addWorksheet("Detalle por trabajador", { views: [{ state: "frozen", ySplit: 4 }] });
+    const titD = ["Obra", "Trabajador", "Días", "Horas normales", "€/hora normal", "Coste normales", "Horas extra", "€/hora extra", "Coste extra", "Total"];
+    cabeceraHoja(wd, titD.length);
+    filaTitulos(wd, titD);
+    wd.columns = [{ width: 30 }, { width: 28 }, { width: 7 }, { width: 11 }, { width: 11 }, { width: 13 }, { width: 10 }, { width: 11 }, { width: 13 }, { width: 13 }];
+    let n = 5;
+    r.obras.forEach(o => o.trabajadores.forEach(t => {
+      const fila = wd.getRow(n);
+      fila.values = [o.nombre, t.nombreDoc, t.dias, t.horasNormales, t.precioNormal, { formula: `D${n}*E${n}`, result: t.costeNormales },
+        t.horasExtra, t.precioExtra, { formula: `G${n}*H${n}`, result: t.costeExtra }, { formula: `F${n}+I${n}`, result: t.total }];
+      [4, 7].forEach(c => fila.getCell(c).numFmt = HORAS);
+      [5, 6, 8, 9, 10].forEach(c => fila.getCell(c).numFmt = EUR);
+      fila.eachCell(c => c.border = borde);
+      n++;
+    }));
+    filaTotal(wd, n, 5, n - 1, { D: [r.totales.horasNormales, HORAS], F: [r.totales.costeNormales, EUR], G: [r.totales.horasExtra, HORAS], I: [r.totales.costeExtra, EUR], J: [r.totales.total, EUR] });
+    wd.autoFilter = { from: { row: 4, column: 1 }, to: { row: n - 1, column: titD.length } };
+
+    const ok = await vistaPrevia({
+      titulo: "Coste de personal por obra (Excel)",
+      tablas: tablasDeExcelJS(wb),
+      nota: "Así quedará cada hoja del Excel (en el archivo, los totales llevan fórmulas).",
+      onDescargar: async () => {
+        const buf = await wb.xlsx.writeBuffer();
+        descargar(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `coste_personal_por_obra_${mesCalculado}.xlsx`);
+      }
+    });
+    if (ok) $("msg").textContent = "Resumen en Excel descargado.";
+  });
+
+  // ---------- PDF ----------
+  function pdfResumen() {
+    const r = resultado;
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
+    const W = 297, M = 14;
+    cabeceraPDF(pdf, "Coste de personal por obra", W, M);
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(11);
+    pdf.text(Mayus(nombreMes(mesCalculado)), W - M, 34, { align: "right" });
+    pdf.autoTable({
+      startY: 42,
+      margin: { left: M, right: M },
+      head: [["Obra", "Trabajadores", "Horas normales", "Coste normales", "Horas extra", "Coste extra", "Total personal"]],
+      body: r.obras.map(o => [o.nombre, o.trabajadores.length, `${h(o.horasNormales)} h`, euros(o.costeNormales), `${h(o.horasExtra)} h`, euros(o.costeExtra), euros(o.total)]),
+      foot: [["TOTAL", r.totales.trabajadores, `${h(r.totales.horasNormales)} h`, euros(r.totales.costeNormales), `${h(r.totales.horasExtra)} h`, euros(r.totales.costeExtra), euros(r.totales.total)]],
+      styles: { fontSize: 9.5, cellPadding: 2 },
+      headStyles: { fillColor: [216, 90, 48] },
+      footStyles: { fillColor: [240, 236, 230], textColor: 20 },
+      didParseCell: d => { if (d.section === "foot" && d.column.index > 0) d.cell.styles.halign = "right"; },
+      columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right", fontStyle: "bold" } }
+    });
+    // Detalle de cada obra
+    r.obras.forEach(o => {
+      let y = pdf.lastAutoTable.finalY + 10;
+      if (y > 175) { pdf.addPage(); y = 18; }
+      pdf.setFont("helvetica", "bold"); pdf.setFontSize(11);
+      pdf.text(`${o.nombre} · ${euros(o.total)}`, M, y);
+      pdf.autoTable({
+        startY: y + 3,
+        margin: { left: M, right: M },
+        head: [["Trabajador", "Días", "Horas normales", "€/h", "Coste normales", "Horas extra", "€/h extra", "Coste extra", "Total"]],
+        body: o.trabajadores.map(t => [t.nombreDoc, t.dias, `${h(t.horasNormales)} h`, euros(t.precioNormal), euros(t.costeNormales), `${h(t.horasExtra)} h`, euros(t.precioExtra), euros(t.costeExtra), euros(t.total)]),
+        styles: { fontSize: 8.5, cellPadding: 1.6 },
+        headStyles: { fillColor: [120, 116, 110] },
+        columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" }, 7: { halign: "right" }, 8: { halign: "right", fontStyle: "bold" } }
+      });
+    });
+    const pags = pdf.getNumberOfPages();
+    for (let i = 1; i <= pags; i++) {
+      pdf.setPage(i);
+      pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(120);
+      pdf.text(`Generado el ${new Date().toLocaleDateString("es-ES")} · Página ${i} de ${pags}`, W - M, 203, { align: "right" });
+      pdf.setTextColor(0);
+    }
+    return pdf;
+  }
+
+  $("pdfBtn").addEventListener("click", async () => {
+    if (!window.jspdf) { $("msg").textContent = "No se ha podido cargar el generador de PDF. Revisa la conexión y recarga."; return; }
+    const pdf = pdfResumen();
+    const ok = await vistaPrevia({
+      titulo: "Coste de personal por obra (PDF)",
+      documentos: [{ nombre: "Resumen", pdf }],
+      onDescargar: async () => pdf.save(`coste_personal_por_obra_${mesCalculado}.pdf`)
+    });
+    if (ok) $("msg").textContent = "Resumen en PDF descargado.";
+  });
+
+  function descargar(blob, nombre) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  requireAuth(async (user, perfil) => {
+    pintarSecciones("rrhh", "coste", perfil);
+    if (!esAdmin(perfil)) {
+      alert("Esta pantalla es solo para administración.");
+      window.location.href = "dashboard.html";
+      return;
+    }
+    // Por defecto, el mes anterior durante los primeros días del mes (cuando se cierra), y si no el actual
+    const hoy = new Date();
+    const ref = hoy.getDate() <= 10 ? new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1) : hoy;
+    $("mes").value = `${ref.getFullYear()}-${String(ref.getMonth() + 1).padStart(2, "0")}`;
+    try {
+      await cargarBase();
+    } catch (err) {
+      console.error(err);
+      $("cuerpo").innerHTML = `<tr><td colspan="7"><div class="placeholder">No se han podido cargar los datos.<br><span style="font-size:11px;">${esc(err.message || err)}</span></div></td></tr>`;
+      return;
+    }
+    pintarPrecios();
+    calcular();
+  });
+</script>
+</body>
+</html>
