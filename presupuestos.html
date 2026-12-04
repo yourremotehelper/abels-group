@@ -126,6 +126,7 @@
   import { esAdmin, esc, euros, fechaLocal, horaLocal, fechaBonita } from "./js/registro.js";
   import { vistaPrevia } from "./js/vista-previa.js";
   import { pdfPresupuesto, calcularPresupuesto, UNIDADES, IVAS, ESTADOS } from "./js/presupuesto.js";
+  import { presupuestoDesdePlano, recogerEnvioPendiente, esEnvioPlano } from "./js/desde-plano.js";
 
   const $ = id => document.getElementById(id);
   const vista = $("vista");
@@ -217,6 +218,8 @@
         <div class="cab-lista">
           <input type="search" id="busca" placeholder="Buscar cliente, obra o número..." style="min-width:240px;">
           <select id="fEstado" class="campo"><option value="">Todos los estados</option>${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === fEstado ? "selected" : ""}>${v}</option>`).join("")}</select>
+          <button class="secondary" id="planoBtn" title="Crear el presupuesto con las mediciones y precios de «Escáner a plano»" style="width:auto;padding:0 14px;">📐 Desde un plano</button>
+          <input type="file" id="planoArchivo" accept=".json,application/json" hidden>
           <button class="primary" id="nuevoBtn">＋ Nuevo presupuesto</button>
         </div>
         <div style="overflow-x:auto;"><table class="lista" id="tabla"></table></div>
@@ -257,6 +260,23 @@
     $("busca").addEventListener("input", pintarTabla);
     $("fEstado").addEventListener("change", () => { sessionStorage.setItem("presEstado", $("fEstado").value); pintarTabla(); });
     $("nuevoBtn").addEventListener("click", () => abrirEditor(nuevo()));
+    $("planoBtn").addEventListener("click", () => {
+      const pendiente = recogerEnvioPendiente();
+      if (pendiente) abrirDesdePlano(pendiente);
+      else $("planoArchivo").click();
+    });
+    $("planoArchivo").addEventListener("change", async e => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (!esEnvioPlano(d)) throw new Error("no es un presupuesto de «Escáner a plano»");
+        abrirDesdePlano(d);
+      } catch (err) {
+        alert("Ese archivo no se puede importar: " + (err.message || err) + ".\n\nEn «Escáner a plano», abre el presupuesto y pulsa «Enviar a Presupuestos de Abel's» (o «Descargar para Abel's»).");
+      }
+    });
     $("eGuardar").addEventListener("click", async () => {
       empresa = { ...empresa, direccion: $("eDir").value.trim(), telefono: $("eTel").value.trim(), email: $("eMail").value.trim(),
         ivaPorDefecto: Number($("eIva").value), margenPorDefecto: Number($("eMargen").value) || 0, condicionesPorDefecto: $("eCond").value.trim() };
@@ -269,6 +289,17 @@
   }
 
   // ---------- Editor ----------
+  function abrirDesdePlano(d) {
+    abrirEditor(presupuestoDesdePlano(d, nuevo()));
+    const sinPrecio = p.capitulos.reduce((n, c) => n + c.partidas.filter(pa => !(Number(pa.precio) > 0)).length, 0);
+    const aviso = document.createElement("div");
+    aviso.className = "card";
+    aviso.style.cssText = "background:var(--accent-bg);border-color:var(--accent);font-size:14px;";
+    aviso.innerHTML = `📐 <b>Presupuesto creado desde el plano</b> con ${p.capitulos.length} capítulo${p.capitulos.length === 1 ? "" : "s"}. Las cantidades salen de las mediciones del plano y las mediciones quedan en «Notas internas».
+      Revisa los datos del cliente, pon el <b>coste</b> de cada partida para ver el margen${sinPrecio ? ` y el precio de las ${sinPrecio} partida${sinPrecio === 1 ? "" : "s"} que vienen sin precio` : ""}, y dale a <b>Guardar</b>.`;
+    vista.prepend(aviso);
+  }
+
   function abrirEditor(pres) {
     p = JSON.parse(JSON.stringify(pres));
     p.capitulos ||= [];
@@ -313,7 +344,7 @@
             <label>Condiciones (salen en el PDF)</label>
             <textarea class="pt-area" data-k="condiciones" rows="4">${esc(p.condiciones)}</textarea>
             <label style="margin-top:12px;">Notas internas (no salen en el PDF)</label>
-            <textarea class="pt-area interno" data-k="notasInternas" rows="2" style="background:#F6F3FA;">${esc(p.notasInternas)}</textarea>
+            <textarea class="pt-area interno" data-k="notasInternas" rows="${Math.min(12, Math.max(2, String(p.notasInternas || "").split("\n").length + 1))}" style="background:#F6F3FA;">${esc(p.notasInternas)}</textarea>
           </div>
         </div>
 
@@ -591,9 +622,12 @@
       vista.innerHTML = '<div class="card"><div class="placeholder">No se han podido cargar los presupuestos. Si es la primera vez, publica las reglas nuevas de Firebase.</div></div>';
       return;
     }
-    const id = new URLSearchParams(location.search).get("id");
+    const params = new URLSearchParams(location.search);
+    const id = params.get("id");
     const x = id && todos.find(t => t.id === id);
-    if (x) abrirEditor(x); else pintarLista();
+    const envio = params.has("desdePlano") ? recogerEnvioPendiente() : null;
+    if (envio) { history.replaceState(null, "", "presupuestos.html"); abrirDesdePlano(envio); }
+    else if (x) abrirEditor(x); else pintarLista();
   });
 </script>
 <script type="module" src="js/actualizacion.js"></script>
