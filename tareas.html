@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Abel's | Tareas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/styles.css">
+<style>
+  .screen.tablero { max-width: 1240px; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .barra select, .barra input { height: 40px; margin: 0; width: auto; min-width: 0; font-size: 14px; }
+  .barra input[type="search"] { padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-family: inherit; }
+  .barra select.campo { background: var(--surface); padding: 0 8px; }
+  .det textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 15px; background: var(--bg); color: var(--text); margin-bottom: 14px; box-sizing: border-box; }
+  .det textarea:focus { outline: none; border-color: var(--accent); }
+  .barra input[type="search"] { flex: 1 1 180px; }
+  .barra .nueva { width: auto; height: 40px; padding: 0 16px; margin-left: auto; white-space: nowrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip-f { height: 34px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .chip-f.on { background: var(--text); border-color: var(--text); color: #fff; }
+
+  .columnas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .col { background: #EFECE6; border-radius: 14px; padding: 10px; min-height: 140px; transition: background .15s; }
+  .col.sobre { background: var(--accent-bg); outline: 2px dashed var(--accent); }
+  .col h2 { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin: 2px 4px 10px; }
+  .col h2 .n { font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--surface); border-radius: 20px; padding: 2px 9px; }
+  .vacia { font-size: 13px; color: var(--text-muted); text-align: center; padding: 18px 6px; }
+
+  .tarjeta { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 11px; margin-bottom: 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .tarjeta:hover { border-color: #CFCAC0; }
+  .tarjeta.arrastrando { opacity: .45; }
+  .tarjeta.urgente { border-left: 4px solid var(--danger); }
+  .tarjeta .tit { font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .tarjeta.hecha .tit { color: var(--text-muted); text-decoration: line-through; }
+  .tarjeta .meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 7px; font-size: 11px; }
+  .et { padding: 2px 8px; border-radius: 20px; background: var(--bg); color: var(--text-secondary); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .et.obra { background: var(--accent-bg); color: var(--accent-dark); }
+  .et.urg { background: var(--danger-bg); color: var(--danger); font-weight: 600; }
+  .et.tarde { background: var(--danger-bg); color: var(--danger); font-weight: 600; }
+  .et.hoy { background: #FFF4E5; color: #7A4A00; font-weight: 600; }
+  .pie { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 6px; }
+  .quien { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); min-width: 0; }
+  .quien .nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--text-secondary); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .avatar.nadie { background: var(--border); color: var(--text-muted); }
+  .mover { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 8px; height: 30px; padding: 0 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .mover:hover { background: var(--accent-bg); border-color: var(--accent); color: var(--accent-dark); }
+  .mas { width: 100%; border: none; background: none; color: var(--text-secondary); font: inherit; font-size: 13px; padding: 6px; cursor: pointer; text-decoration: underline; }
+
+  /* Pestañas de columna: solo en el móvil */
+  .pestanas { display: none; gap: 6px; margin-bottom: 10px; }
+  .pestanas button { flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .pestanas button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (max-width: 760px) {
+    .pestanas { display: flex; }
+    .columnas { grid-template-columns: 1fr; }
+    .col { display: none; }
+    .col.visible { display: block; }
+    .col h2 { display: none; }
+    .barra .nueva { margin-left: 0; flex: 1 1 100%; }
+  }
+
+  dialog.det { width: min(560px, 100vw); max-width: 100vw; max-height: 100vh; border: none; border-radius: 14px; padding: 0; background: var(--surface); color: var(--text); }
+  dialog.det::backdrop { background: rgba(0,0,0,.35); }
+  @media (max-width: 600px) { dialog.det { border-radius: 0; height: 100%; margin: 0; } }
+  .det form { padding: 18px; }
+  .det h3 { margin: 0 0 12px; font-size: 17px; }
+  .det .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .det .fila2 > div { min-width: 0; }
+  .det textarea { min-height: 80px; resize: vertical; }
+  .det .acc { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 14px; }
+  .det .acc button { width: auto; padding: 0 18px; height: 44px; }
+  .det .acc .borrar { margin-right: auto; background: none; border: 1px solid var(--danger); color: var(--danger); border-radius: 10px; font: inherit; cursor: pointer; }
+  .estados { display: flex; gap: 6px; margin-bottom: 12px; }
+  .estados label { flex: 1; margin: 0; }
+  .estados input { display: none; }
+  .estados span { display: block; text-align: center; padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .estados input:checked + span { background: var(--text); border-color: var(--text); color: #fff; }
+  .info { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; }
+  .coments { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 12px; }
+  .coments h4 { margin: 0 0 8px; font-size: 14px; }
+  .com { background: var(--bg); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; overflow-wrap: anywhere; }
+  .com b { font-size: 12px; }
+  .com time { font-size: 11px; color: var(--text-muted); margin-left: 6px; }
+  .nuevo-com { display: flex; gap: 8px; }
+  .nuevo-com input { margin: 0; flex: 1; min-width: 0; }
+  .nuevo-com button { width: auto; padding: 0 14px; height: 44px; }
+</style>
+</head>
+<body>
+<div class="screen tablero">
+  <div class="topbar">
+    <button class="icon-btn" id="backBtn" title="Volver" aria-label="Volver">&#8592;</button>
+    <div class="topbar-info">
+      <p class="topbar-obra" id="userName">Oficina</p>
+      <p class="topbar-title">✅ Tablero de tareas</p>
+    </div>
+  </div>
+
+  <div class="barra">
+    <div class="chips" role="group" aria-label="Ver tareas de">
+      <button class="chip-f on" data-ver="mias">Mis tareas</button>
+      <button class="chip-f" data-ver="todas">Todas</button>
+    </div>
+    <select class="campo" id="fPersona" aria-label="Persona"><option value="">Cualquier persona</option></select>
+    <select class="campo" id="fObra" aria-label="Obra"><option value="">Todas las obras</option></select>
+    <input type="search" id="fTexto" placeholder="Buscar..." aria-label="Buscar">
+    <button class="primary nueva" id="nuevaBtn">+ Nueva tarea</button>
+  </div>
+
+  <div class="pestanas" id="pestanas"></div>
+  <div class="columnas" id="columnas"><div class="loading">Cargando tareas...</div></div>
+  <p class="info" style="text-align:center;margin-top:14px;">En el ordenador puedes arrastrar las tarjetas de una columna a otra. Los cambios los ven todos al momento.</p>
+</div>
+
+<dialog class="det" id="det"></dialog>
+
+<script type="module">
+  import { requireAuth } from "./js/auth.js";
+  import { db } from "./js/firebase-config.js";
+  import {
+    collection, getDocs, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, arrayUnion
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { esAdmin, puedeGestionarFichajes, esc, fechaLocal } from "./js/registro.js";
+  import { ESTADOS, ordenarColumna, estadoFecha, iniciales, fechaBonita, coincide } from "./js/tareas.js";
+
+  const $ = id => document.getElementById(id);
+  $("backBtn").addEventListener("click", () => window.location.href = "dashboard.html");
+
+  let yo = null, perfilYo = null;
+  let tareas = [], personas = [], obras = [];
+  let ver = "mias", colMovil = "pendiente";
+  const HECHAS_VISIBLES = 15;
+  let verTodasHechas = false;
+  try { ver = localStorage.getItem("tareas.ver") || "mias"; } catch {}
+
+  // ---------- Filtros ----------
+  document.querySelectorAll(".chip-f").forEach(b => {
+    b.classList.toggle("on", b.dataset.ver === ver);
+    b.addEventListener("click", () => {
+      ver = b.dataset.ver;
+      try { localStorage.setItem("tareas.ver", ver); } catch {}
+      document.querySelectorAll(".chip-f").forEach(x => x.classList.toggle("on", x === b));
+      if (ver === "mias") $("fPersona").value = "";
+      pintar();
+    });
+  });
+  $("fPersona").addEventListener("change", () => {
+    if ($("fPersona").value) { ver = "todas"; document.querySelectorAll(".chip-f").forEach(x => x.classList.toggle("on", x.dataset.ver === "todas")); }
+    pintar();
+  });
+  $("fObra").addEventListener("change", pintar);
+  $("fTexto").addEventListener("input", pintar);
+
+  function filtradas() {
+    return tareas.filter(t => coincide(t, {
+      persona: ver === "mias" ? yo.uid : $("fPersona").value,
+      obra: $("fObra").value,
+      texto: $("fTexto").value
+    }));
+  }
+
+  // ---------- Tablero ----------
+  function tarjetaHTML(t) {
+    const f = estadoFecha(t, fechaLocal());
+    const etFecha = !t.fechaLimite ? "" :
+      `<span class="et ${f === "tarde" ? "tarde" : f === "hoy" ? "hoy" : ""}">${f === "tarde" ? "⏰ Vencida · " : f === "hoy" ? "Hoy · " : "📅 "}${fechaBonita(t.fechaLimite)}</span>`;
+    const sig = ESTADOS[ESTADOS.findIndex(e => e.id === t.estado) + 1];
+    const nCom = (t.comentarios || []).length;
+    return `<div class="tarjeta ${t.prioridad === "urgente" && t.estado !== "hecho" ? "urgente" : ""} ${t.estado === "hecho" ? "hecha" : ""}" draggable="true" data-id="${t.id}" tabindex="0" role="button" aria-label="Abrir tarea ${esc(t.titulo)}">
+      <div class="tit">${esc(t.titulo)}</div>
+      <div class="meta">
+        ${t.prioridad === "urgente" && t.estado !== "hecho" ? '<span class="et urg">Urgente</span>' : ""}
+        ${t.obraNombre ? `<span class="et obra">🏗️ ${esc(t.obraNombre)}</span>` : ""}
+        ${t.estado !== "hecho" ? etFecha : ""}
+        ${nCom ? `<span class="et">💬 ${nCom}</span>` : ""}
+      </div>
+      <div class="pie">
+        <span class="quien">${t.asignadoA ? `<span class="avatar">${esc(iniciales(t.asignadoNombre))}</span><span class="nombre">${esc(t.asignadoNombre || "")}</span>` : '<span class="avatar nadie">?</span><span class="nombre">Sin asignar</span>'}</span>
+        ${sig ? `<button class="mover" data-mover="${t.id}" data-a="${sig.id}" title="Pasar a «${sig.nombre}»">${sig.id === "hecho" ? "✓ Hecha" : "▶ Empezar"}</button>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function pintar() {
+    const lista = filtradas();
+    const porEstado = Object.fromEntries(ESTADOS.map(e => [e.id, ordenarColumna(lista.filter(t => (t.estado || "pendiente") === e.id), e.id)]));
+    $("pestanas").innerHTML = ESTADOS.map(e => `<button data-col="${e.id}" class="${colMovil === e.id ? "on" : ""}">${e.nombre} (${porEstado[e.id].length})</button>`).join("");
+    $("pestanas").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { colMovil = b.dataset.col; pintar(); }));
+
+    $("columnas").innerHTML = ESTADOS.map(e => {
+      let items = porEstado[e.id];
+      let mas = "";
+      if (e.id === "hecho" && !verTodasHechas && items.length > HECHAS_VISIBLES) {
+        mas = `<button class="mas" id="verMasHechas">Ver las ${items.length - HECHAS_VISIBLES} anteriores</button>`;
+        items = items.slice(0, HECHAS_VISIBLES);
+      }
+      const vacio = e.id === "pendiente" ? (ver === "mias" ? "No tienes tareas pendientes 🎉" : "Nada por hacer") : e.id === "en_curso" ? "Nada en curso" : "Todavía no hay tareas hechas";
+      return `<section class="col ${colMovil === e.id ? "visible" : ""}" data-col="${e.id}" aria-label="${e.nombre}">
+        <h2>${e.icono} ${e.nombre} <span class="n">${porEstado[e.id].length}</span></h2>
+        ${items.map(tarjetaHTML).join("") || `<div class="vacia">${vacio}</div>`}
+        ${mas}
+      </section>`;
+    }).join("");
+
+    const vm = $("verMasHechas");
+    if (vm) vm.addEventListener("click", () => { verTodasHechas = true; pintar(); });
+
+    $("columnas").querySelectorAll(".tarjeta").forEach(el => {
+      el.addEventListener("click", e => { if (!e.target.closest("[data-mover]")) abrir(el.dataset.id); });
+      el.addEventListener("keydown", e => { if (e.key === "Enter") abrir(el.dataset.id); });
+      el.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", el.dataset.id); e.dataTransfer.effectAllowed = "move"; el.classList.add("arrastrando"); });
+      el.addEventListener("dragend", () => el.classList.remove("arrastrando"));
+    });
+    $("columnas").querySelectorAll("[data-mover]").forEach(b => b.addEventListener("click", e => {
+      e.stopPropagation();
+      mover(b.dataset.mover, b.dataset.a);
+    }));
+    $("columnas").querySelectorAll(".col").forEach(col => {
+      col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("sobre"); });
+      col.addEventListener("dragleave", e => { if (!col.contains(e.relatedTarget)) col.classList.remove("sobre"); });
+      col.addEventListener("drop", e => {
+        e.preventDefault(); col.classList.remove("sobre");
+        const id = e.dataTransfer.getData("text/plain");
+        if (id) mover(id, col.dataset.col);
+      });
+    });
+  }
+
+  function cambiosDeEstado(estado) {
+    const c = { estado, actualizado: serverTimestamp() };
+    if (estado === "hecho") { c.hechoEn = new Date().toISOString(); c.hechoPor = yo.uid; c.hechoPorNombre = perfilYo.nombre || ""; }
+    else { c.hechoEn = null; c.hechoPor = null; c.hechoPorNombre = null; }
+    return c;
+  }
+
+  async function mover(id, estado) {
+    const t = tareas.find(x => x.id === id);
+    if (!t || t.estado === estado) return;
+    const antes = { ...t };
+    Object.assign(t, cambiosDeEstado(estado), { actualizado: null });   // se ve al momento, sin esperar
+    pintar();
+    try {
+      await updateDoc(doc(db, "tareas", id), cambiosDeEstado(estado));
+    } catch (err) {
+      console.error(err);
+      Object.assign(t, antes); pintar();
+      alert("No se ha podido mover la tarea: " + (err.message || err));
+    }
+  }
+
+  // ---------- Ficha de la tarea ----------
+  const opciones = (lista, sel, vacio) => `<option value="">${vacio}</option>` +
+    lista.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${esc(x.nombre)}</option>`).join("");
+
+  function abrir(id) {
+    const nueva = !id;
+    const t = nueva
+      ? { titulo: "", descripcion: "", estado: colMovil === "en_curso" ? "en_curso" : "pendiente", prioridad: "normal",
+          asignadoA: yo.uid, obraId: $("fObra").value || "", fechaLimite: "", comentarios: [] }
+      : tareas.find(x => x.id === id);
+    if (!t) return;
+    const puedeBorrar = nueva ? false : (esAdmin(perfilYo) || t.creadoPor === yo.uid);
+    const d = $("det");
+    d.innerHTML = `<form method="dialog" id="fTarea">
+      <h3>${nueva ? "Nueva tarea" : "Tarea"}</h3>
+      <label for="tTitulo">Qué hay que hacer</label>
+      <input type="text" id="tTitulo" required maxlength="140" value="${esc(t.titulo)}" placeholder="p. ej. Pedir presupuesto de ventanas a Cristalería Sóller">
+      <label for="tDesc">Detalles (opcional)</label>
+      <textarea id="tDesc" maxlength="2000" placeholder="Teléfono, medidas, lo que haga falta saber...">${esc(t.descripcion || "")}</textarea>
+      <div class="estados" role="radiogroup" aria-label="Estado">
+        ${ESTADOS.map(e => `<label><input type="radio" name="tEstado" value="${e.id}" ${t.estado === e.id ? "checked" : ""}><span>${e.icono} ${e.nombre}</span></label>`).join("")}
+      </div>
+      <div class="fila2">
+        <div><label for="tPersona">Quién la hace</label><select class="campo" id="tPersona">${opciones(personas, t.asignadoA, "Sin asignar")}</select></div>
+        <div><label for="tFecha">Para cuándo</label><input type="date" id="tFecha" value="${esc(t.fechaLimite || "")}"></div>
+      </div>
+      <div class="fila2">
+        <div><label for="tObra">Obra (opcional)</label><select class="campo" id="tObra">${opciones(obras, t.obraId, "Ninguna / general")}</select></div>
+        <div><label for="tPrio">Prioridad</label><select class="campo" id="tPrio"><option value="normal">Normal</option><option value="urgente" ${t.prioridad === "urgente" ? "selected" : ""}>Urgente</option></select></div>
+      </div>
+      ${nueva || !t.creadoPorNombre ? "" : `<p class="info">Creada por ${esc(t.creadoPorNombre)}${t.fechaCreacion ? " el " + fechaBonita(t.fechaCreacion) : ""}${t.estado === "hecho" && t.hechoPorNombre ? ` · Hecha por ${esc(t.hechoPorNombre)} el ${fechaBonita(t.hechoEn)}` : ""}</p>`}
+      ${nueva ? "" : `<div class="coments">
+        <h4>💬 Comentarios</h4>
+        <div id="listaCom">${(t.comentarios || []).map(c => `<div class="com"><b>${esc(c.autor)}</b><time>${fechaBonita(c.fecha, true)}</time><br>${esc(c.texto)}</div>`).join("") || '<p class="info" style="margin:0 0 8px;">Sin comentarios.</p>'}</div>
+        <div class="nuevo-com"><input type="text" id="tCom" maxlength="500" placeholder="Escribe un comentario..." aria-label="Nuevo comentario"><button type="button" class="secondary" id="tComBtn">Añadir</button></div>
+      </div>`}
+      <div class="acc">
+        ${puedeBorrar ? '<button type="button" class="borrar" id="tBorrar">Borrar</button>' : ""}
+        <button type="button" class="secondary" id="tCerrar">Cerrar</button>
+        <button type="submit" class="primary" id="tGuardar">${nueva ? "Crear tarea" : "Guardar"}</button>
+      </div>
+    </form>`;
+    d.showModal();
+    if (nueva) setTimeout(() => $("tTitulo").focus(), 30);
+    $("tCerrar").addEventListener("click", () => d.close());
+
+    $("fTarea").addEventListener("submit", async e => {
+      e.preventDefault();
+      const titulo = $("tTitulo").value.trim();
+      if (!titulo) { $("tTitulo").focus(); return; }
+      const persona = personas.find(p => p.id === $("tPersona").value);
+      const obra = obras.find(o => o.id === $("tObra").value);
+      const estado = d.querySelector('input[name="tEstado"]:checked')?.value || "pendiente";
+      const datos = {
+        titulo, descripcion: $("tDesc").value.trim(),
+        asignadoA: persona ? persona.id : "", asignadoNombre: persona ? persona.nombre : "",
+        obraId: obra ? obra.id : "", obraNombre: obra ? obra.nombre : "",
+        fechaLimite: $("tFecha").value || "", prioridad: $("tPrio").value,
+        actualizado: serverTimestamp()
+      };
+      const btn = $("tGuardar"); btn.disabled = true; btn.textContent = "Guardando...";
+      try {
+        if (nueva) {
+          await addDoc(collection(db, "tareas"), {
+            ...datos, ...cambiosDeEstado(estado), comentarios: [],
+            creadoPor: yo.uid, creadoPorNombre: perfilYo.nombre || "", fechaCreacion: new Date().toISOString()
+          });
+        } else {
+          await updateDoc(doc(db, "tareas", t.id), estado !== t.estado ? { ...datos, ...cambiosDeEstado(estado) } : datos);
+        }
+        d.close();
+      } catch (err) {
+        console.error(err);
+        alert("No se ha podido guardar: " + (err.message || err));
+        btn.disabled = false; btn.textContent = nueva ? "Crear tarea" : "Guardar";
+      }
+    });
+
+    if (!nueva) {
+      const enviar = async () => {
+        const texto = $("tCom").value.trim();
+        if (!texto) return;
+        const c = { autor: perfilYo.nombre || "", uid: yo.uid, texto, fecha: new Date().toISOString() };
+        $("tComBtn").disabled = true;
+        try {
+          await updateDoc(doc(db, "tareas", t.id), { comentarios: arrayUnion(c), actualizado: serverTimestamp() });
+          t.comentarios = [...(t.comentarios || []), c];
+          $("listaCom").innerHTML = t.comentarios.map(x => `<div class="com"><b>${esc(x.autor)}</b><time>${fechaBonita(x.fecha, true)}</time><br>${esc(x.texto)}</div>`).join("");
+          $("tCom").value = "";
+        } catch (err) {
+          console.error(err);
+          alert("No se ha podido añadir el comentario: " + (err.message || err));
+        } finally { $("tComBtn").disabled = false; }
+      };
+      $("tComBtn").addEventListener("click", enviar);
+      $("tCom").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); enviar(); } });
+    }
+
+    if (puedeBorrar) $("tBorrar").addEventListener("click", async () => {
+      if (!confirm(`¿Borrar la tarea «${t.titulo}»? No se puede deshacer.`)) return;
+      try { await deleteDoc(doc(db, "tareas", t.id)); d.close(); }
+      catch (err) { console.error(err); alert("No se ha podido borrar: " + (err.message || err)); }
+    });
+  }
+  $("nuevaBtn").addEventListener("click", () => abrir(null));
+
+  // ---------- Arranque ----------
+  requireAuth(async (user, perfil) => {
+    if (!puedeGestionarFichajes(perfil)) {
+      alert("El tablero de tareas es para la oficina y dirección.");
+      window.location.href = "dashboard.html";
+      return;
+    }
+    yo = user; perfilYo = perfil;
+    $("userName").textContent = perfil.nombre || user.email;
+
+    // Personas a las que se puede asignar: dirección y oficina
+    try {
+      const s = await getDocs(collection(db, "usuarios"));
+      personas = s.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(u => ["admin", "oficina"].includes(u.rol) && u.activo !== false)
+        .map(u => ({ id: u.id, nombre: u.nombre || u.email || "Sin nombre" }));
+    } catch (err) {
+      console.warn("Sin permiso para leer usuarios; se usan los nombres de las tareas", err);
+    }
+    if (!personas.some(p => p.id === user.uid)) personas.push({ id: user.uid, nombre: perfil.nombre || user.email });
+    try {
+      const s = await getDocs(collection(db, "obras"));
+      obras = s.docs.map(d => ({ id: d.id, nombre: d.data().nombre || "Sin nombre", estado: (d.data().gestion || {}).estado }))
+        .filter(o => o.estado !== "terminada" && o.estado !== "cerrada")
+        .sort((a, b) => a.nombre.localeCompare(b.nombre));
+    } catch (err) { console.error(err); }
+
+    const pintarFiltros = () => {
+      const sel = $("fPersona").value;
+      $("fPersona").innerHTML = '<option value="">Cualquier persona</option>' +
+        personas.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)).map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join("") +
+        '<option value="__nadie">Sin asignar</option>';
+      $("fPersona").value = sel;
+      const selO = $("fObra").value;
+      $("fObra").innerHTML = '<option value="">Todas las obras</option><option value="__ninguna">Sin obra (general)</option>' +
+        obras.map(o => `<option value="${esc(o.id)}">${esc(o.nombre)}</option>`).join("");
+      $("fObra").value = selO;
+    };
+    pintarFiltros();
+
+    // En tiempo real: lo que cambie una persona lo ven las demás al momento
+    onSnapshot(collection(db, "tareas"), snap => {
+      tareas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // Personas que salen en tareas y no están en la lista (si no se pueden leer los usuarios)
+      let nuevas = false;
+      tareas.forEach(t => {
+        if (t.asignadoA && !personas.some(p => p.id === t.asignadoA)) { personas.push({ id: t.asignadoA, nombre: t.asignadoNombre || "—" }); nuevas = true; }
+      });
+      if (nuevas) pintarFiltros();
+      pintar();
+    }, err => {
+      console.error(err);
+      $("columnas").innerHTML = `<div class="card"><div class="placeholder">No se han podido cargar las tareas.<br><span style="font-size:11px;">${esc(err.message || err)}</span></div></div>`;
+    });
+
+    // Abrir una tarea concreta (?t=id), p. ej. desde el inicio
+    const tid = new URLSearchParams(location.search).get("t");
+    if (tid) { ver = "todas"; setTimeout(() => abrir(tid), 800); }
+  });
+</script>
+<script type="module" src="js/actualizacion.js"></script>
+</body>
+</html>
