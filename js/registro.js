@@ -246,3 +246,36 @@ export function importeEnLetras(n) {
   if (c) txt += " con " + enteros(c) + (c === 1 ? " céntimo" : " céntimos");
   return txt;
 }
+
+// ---------- Alta y baja de cada trabajador ----------
+// fechaAlta: primer día que trabaja. fechaBaja: último día que trabaja (incluido).
+// Sin fechas (trabajadores de antes) cuenta como dado de alta siempre.
+export function activoEnFecha(emp, fecha) {
+  if (!emp) return false;
+  if (emp.fechaAlta && fecha < emp.fechaAlta) return false;
+  if (emp.fechaBaja && fecha > emp.fechaBaja) return false;
+  if (emp.activo === false && !emp.fechaBaja) return false;
+  return true;
+}
+
+// ¿Ya no trabaja aquí hoy?
+export const estaDeBaja = (emp, hoy = fechaLocal()) => !!(emp && emp.fechaBaja && emp.fechaBaja < hoy);
+
+// Días del año en los que estuvo de alta, y los del año entero
+export function diasDeAltaEnAnio(emp, anio) {
+  const ini = `${anio}-01-01`, fin = `${anio}-12-31`;
+  const dia = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86400000;
+  const total = dia(fin) - dia(ini) + 1;
+  const desde = emp && emp.fechaAlta && emp.fechaAlta > ini ? emp.fechaAlta : ini;
+  const hasta = emp && emp.fechaBaja && emp.fechaBaja < fin ? emp.fechaBaja : fin;
+  return { dias: Math.max(0, dia(hasta) - dia(desde) + 1), total, desde, hasta };
+}
+
+// Vacaciones que le tocan ese año: las del año completo, en proporción a los días de alta.
+// Se redondea a medio día hacia arriba (a favor del trabajador).
+export function vacacionesQueCorresponden(emp, anio, diasAnio) {
+  const { dias, total, desde, hasta } = diasDeAltaEnAnio(emp, anio);
+  const completo = dias === total;
+  const corresponden = completo ? diasAnio : Math.ceil(diasAnio * dias / total * 2) / 2;
+  return { corresponden, completo, dias, total, desde, hasta };
+}

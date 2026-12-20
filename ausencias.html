@@ -119,7 +119,8 @@
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
   import {
     fechaLocal, horaLocal, fechaBonita, puedeGestionarFichajes, esc, avatar, diaLaborableAnterior, nombreDocumento,
-    cargarConfig, TIPOS_AUSENCIA, AUSENCIA_JUSTIFICADA, cargarAusenciasDelDia
+    cargarConfig, TIPOS_AUSENCIA, AUSENCIA_JUSTIFICADA, cargarAusenciasDelDia,
+    activoEnFecha, estaDeBaja, vacacionesQueCorresponden
   } from "./js/registro.js";
   import { EMPRESA, cargarLugar, nuevoPDF, cabeceraPDF, firmasPDF, parrafoPDF } from "./js/documentos.js";
   import { pintarSecciones } from "./js/menu.js";
@@ -131,6 +132,7 @@
 
   let perfil = null, empleados = [], obras = [], todas = [], lugar = "", diasAnio = 30, festivos = {};
   const vacaciones = () => todas.filter(a => a.tipo === "vacaciones");
+  const num = n => String(Math.round(n * 10) / 10).replace(".", ",");
   const nombreEmp = id => (empleados.find(e => e.id === id) || {}).nombre;
 
   // ---------- Días ----------
@@ -174,6 +176,8 @@
     const fallo = !e ? "Elige el trabajador." : !desde ? "Pon el primer día." : hasta < desde ? "El último día es anterior al primero." : "";
     if (fallo) { $("errorMsg").textContent = fallo; $("errorMsg").style.display = "block"; return; }
     const solapa = todas.find(a => a.empleadoId === e.id && a.desde <= hasta && (a.hasta || a.desde) >= desde);
+    const fueraDeAlta = !activoEnFecha(e, desde) || !activoEnFecha(e, hasta);
+    if (fueraDeAlta && !confirm(`Esas fechas caen fuera del tiempo de alta de ${e.nombre} (${e.fechaAlta ? "alta " + fechaBonita(e.fechaAlta) : "sin fecha de alta"}${e.fechaBaja ? ", último día " + fechaBonita(e.fechaBaja) : ""}). ¿Guardar igualmente?`)) return;
     if (solapa && !confirm(`${e.nombre} ya tiene "${TIPOS_AUSENCIA[solapa.tipo] || solapa.tipo}" del ${fechaBonita(solapa.desde)} al ${fechaBonita(solapa.hasta || solapa.desde)}, que coincide con estas fechas. ¿Guardar igualmente?`)) return;
     const datos = {
       empleadoId: e.id, empleadoNombre: e.nombre, tipo, desde, hasta, nota: $("nota").value.trim(),
@@ -235,21 +239,29 @@
     const anio = $("anio").value, ini = `${anio}-01-01`, fin = `${anio}-12-31`;
     const porEmp = {};
     vacaciones().filter(v => v.desde <= fin && (v.hasta || v.desde) >= ini).forEach(v => (porEmp[v.empleadoId] ||= []).push(v));
-    const ids = Object.keys(porEmp);
-    if (!ids.length) { $("resumenVac").innerHTML = `<div class="placeholder" style="padding:16px 0;">No hay vacaciones apuntadas en ${anio}.</div>`; return; }
+    // Todos los que estuvieron de alta algún día de ese año, tengan o no vacaciones apuntadas
+    const ids = [...new Set([
+      ...empleados.filter(e => vacacionesQueCorresponden(e, anio, diasAnio).dias > 0).map(e => e.id),
+      ...Object.keys(porEmp)
+    ])];
+    if (!ids.length) { $("resumenVac").innerHTML = `<div class="placeholder" style="padding:16px 0;">No hay trabajadores de alta en ${anio}.</div>`; return; }
     $("resumenVac").innerHTML = ids.map(id => {
       const emp = empleados.find(e => e.id === id) || { nombre: porEmp[id][0].empleadoNombre };
-      const total = porEmp[id].reduce((s, v) => s + contarDias(v.desde, v.hasta || v.desde, ini, fin).naturales, 0);
-      return { emp, total };
-    }).sort((a, b) => (a.emp.nombre || "").localeCompare(b.emp.nombre || "")).map(({ emp, total }) => {
-      const quedan = diasAnio - total, pct = diasAnio ? Math.min(100, total / diasAnio * 100) : 0;
+      const total = (porEmp[id] || []).reduce((s, v) => s + contarDias(v.desde, v.hasta || v.desde, ini, fin).naturales, 0);
+      return { emp, total, c: vacacionesQueCorresponden(emp, anio, diasAnio) };
+    }).sort((a, b) => (a.emp.nombre || "").localeCompare(b.emp.nombre || "")).map(({ emp, total, c }) => {
+      const tocan = c.corresponden;
+      const quedan = tocan - total, pct = tocan ? Math.min(100, total / tocan * 100) : 0;
+      const motivo = c.completo ? "" : `<span style="display:block;font-size:12px;color:var(--text-muted);">${
+        c.desde > ini ? `Alta el ${fechaBonita(c.desde)}` : ""}${c.desde > ini && c.hasta < fin ? " · " : ""}${
+        c.hasta < fin ? `Baja el ${fechaBonita(c.hasta)}` : ""}: le tocan ${num(tocan)} de ${diasAnio} (${c.dias} de ${c.total} días del año)</span>`;
       return `<div class="trab"><div class="trab-cab">${avatar(emp, 32)}
         <div style="flex:1;min-width:0;">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;">
-            <span class="obra-name" style="font-size:14px;">${esc(emp.nombre || "")}</span><span class="num">${total} de ${diasAnio} días</span>
-          </div>
+            <span class="obra-name" style="font-size:14px;">${esc(emp.nombre || "")}${estaDeBaja(emp) ? ' <span class="chip">de baja</span>' : ""}</span><span class="num">${total} de ${num(tocan)} días</span>
+          </div>${motivo}
           <div class="barra"><span style="width:${pct}%;${quedan < 0 ? "background:var(--danger);" : ""}"></span></div>
-          <span style="font-size:12px;color:${quedan < 0 ? "var(--danger)" : "var(--text-muted)"};">${quedan >= 0 ? `Le quedan ${quedan} días` : `Se ha pasado ${-quedan} días`}</span>
+          <span style="font-size:12px;color:${quedan < 0 ? "var(--danger)" : "var(--text-muted)"};">${quedan >= 0 ? `Le quedan ${num(quedan)} días` : `Se ha pasado ${num(-quedan)} días`}</span>
         </div></div></div>`;
     }).join("");
   }
@@ -299,7 +311,7 @@
     ]);
     const apuntados = new Set();
     snaps.forEach(s => s.forEach(d => apuntados.add(d.data().empleadoId)));
-    const pendientes = empleados.filter(e => !apuntados.has(e.id) && !aus[e.id]);
+    const pendientes = empleados.filter(e => activoEnFecha(e, fecha) && !apuntados.has(e.id) && !aus[e.id]);
     if (!pendientes.length) { cont.innerHTML = '<div class="placeholder" style="padding:16px 0;">Todos tienen asistencia o motivo ✓</div>'; return; }
     cont.innerHTML = pendientes.map(e => `
       <div class="fila-sf">${avatar(e, 32)}
@@ -345,7 +357,7 @@
       startY: y + 6, margin: { left: M, right: M },
       head: [[`Vacaciones de ${anio}`, "Desde", "Hasta", "Días naturales"]],
       body: delAnio.map(x => { const c = contarDias(x.desde, x.hasta || x.desde, ini, fin); return [x.id === v.id ? "Este periodo" : "", fechaBonita(x.desde), fechaBonita(x.hasta || x.desde), c.naturales]; }),
-      foot: [[`Total ${anio}: ${total} de ${diasAnio} días naturales`, "", "", total]],
+      foot: [[`Total ${anio}: ${total} de ${num(vacacionesQueCorresponden(emp, anio, diasAnio).corresponden)} días naturales`, "", "", total]],
       styles: { fontSize: 9, cellPadding: 1.8 }, headStyles: { fillColor: [216, 90, 48] },
       footStyles: { fillColor: [240, 236, 230], textColor: 20 }, columnStyles: { 3: { halign: "right" } }
     });
@@ -383,7 +395,8 @@
     obras = oSnap.docs.map(d => ({ id: d.id, ...d.data() }));
     todas = aSnap.docs.map(d => ({ id: d.id, ...d.data() }));
     $("empSel").innerHTML = '<option value="">Elegir trabajador...</option>' +
-      empleados.map(e => `<option value="${e.id}">${esc(e.nombre)}${e.nombreReal && e.nombreReal !== e.nombre ? " (" + esc(e.nombreReal) + ")" : ""}</option>`).join("");
+      empleados.filter(e => !estaDeBaja(e)).map(e => `<option value="${e.id}">${esc(e.nombre)}${e.nombreReal && e.nombreReal !== e.nombre ? " (" + esc(e.nombreReal) + ")" : ""}</option>`).join("") +
+      (empleados.some(e => estaDeBaja(e)) ? '<optgroup label="Dados de baja">' + empleados.filter(e => estaDeBaja(e)).map(e => `<option value="${e.id}">${esc(e.nombre)} (de baja)</option>`).join("") + "</optgroup>" : "");
     $("tipoSel").innerHTML = opcionesTipo("vacaciones");
     $("verTipo").innerHTML = '<option value="">Todos los motivos</option>' + opcionesTipo();
     $("diasAnio").value = diasAnio;

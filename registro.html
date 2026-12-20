@@ -119,7 +119,7 @@
   import {
     ayer, fechaBonita, puedeGestionarFichajes, registrarHistorial, esc, avatar,
     diaLaborableAnterior, fechaLocal, horaLocal,
-    cargarConfig, extraSugerida, horasTrabajadas, textoHoras, cargarAusenciasDelDia, TIPOS_AUSENCIA, esFestivo
+    cargarConfig, extraSugerida, horasTrabajadas, textoHoras, cargarAusenciasDelDia, TIPOS_AUSENCIA, esFestivo, activoEnFecha
   } from "./js/registro.js";
 
   const fechaInput = document.getElementById("fecha");
@@ -228,7 +228,8 @@
       existentes[f.empleadoId] = { obraId, docId: d.id, ...f };
     }));
 
-    const activos = empleados.filter(e => e.activo !== false);
+    // Solo quien estaba de alta ese día (ni antes de su alta ni después de su baja)
+    const activos = empleados.filter(e => activoEnFecha(e, fecha));
     filas = activos.map(e => {
       const ex = existentes[e.id] || null;
       return {
@@ -251,7 +252,7 @@
       if (!filas.find(f => f.empId === ex.empleadoId)) {
         filas.push({ empId: ex.empleadoId, nombre: ex.empleadoNombre || "Sin nombre", existente: ex,
           obraId: ex.obraId, entrada: ex.horaEntrada || "", salida: ex.horaSalida || "",
-          emp: { nombre: ex.empleadoNombre }, carnet: !!ex.vehiculoId, vehiculoId: ex.vehiculoId || "", tarjetaId: ex.tarjetaId || "",
+          emp: empleados.find(e => e.id === ex.empleadoId) || { nombre: ex.empleadoNombre }, carnet: !!ex.vehiculoId, vehiculoId: ex.vehiculoId || "", tarjetaId: ex.tarjetaId || "",
           extra: Number(ex.horasExtra || 0), extraTocada: !!ex.horasExtra });
       }
     });

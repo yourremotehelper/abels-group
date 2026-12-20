@@ -1,5 +1,5 @@
 import { db, auth } from "./firebase-config.js";
-import { registrarHistorial } from "./registro.js";
+import { registrarHistorial, activoEnFecha } from "./registro.js";
 import {
   collection, getDocs, addDoc, doc, setDoc, deleteDoc, query, where, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -29,7 +29,9 @@ function capturarGPS() {
 
 async function cargarEmpleados(obraId) {
   const snap = await getDocs(query(collection(db, "empleados"), where("obraAsignada", "==", obraId)));
+  const hoy = fechaHoy();
   return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(e => activoEnFecha(e, hoy))
     .sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
 }
 
@@ -151,7 +153,7 @@ export async function renderFichaje(container, obraId, perfil = {}) {
       const input = document.getElementById("nuevoEmpleado");
       const nombre = input.value.trim();
       if (!nombre) return;
-      const ref = await addDoc(collection(db, "empleados"), { nombre, obraAsignada: obraId, activo: true });
+      const ref = await addDoc(collection(db, "empleados"), { nombre, obraAsignada: obraId, activo: true, fechaAlta: fecha, fechaBaja: null });
       empleados.push({ id: ref.id, nombre });
       empleados.sort((a, b) => a.nombre.localeCompare(b.nombre));
       pintar();

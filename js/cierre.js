@@ -6,7 +6,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   fechaLocal, horaLocal, fechaBonita, esc, avatar, cargarConfig, extraSugerida, horasTrabajadas,
-  horasDelDia, textoHoras, cargarAusenciasDelDia, TIPOS_AUSENCIA, registrarHistorial
+  horasDelDia, textoHoras, cargarAusenciasDelDia, TIPOS_AUSENCIA, registrarHistorial, activoEnFecha
 } from "./registro.js";
 
 export async function renderCierre(container, obraId, perfil = {}) {
@@ -40,7 +40,7 @@ export async function renderCierre(container, obraId, perfil = {}) {
 
     const fichados = new Set(filas.map(x => x.f.empleadoId));
     sinFichar = Object.values(empleados)
-      .filter(e => e.activo !== false && !fichados.has(e.id))
+      .filter(e => activoEnFecha(e, fecha) && !fichados.has(e.id))
       .map(e => ({ emp: e, ausencia: ausencias[e.id] || null }))
       .sort((a, b) => (a.emp.nombre || "").localeCompare(b.emp.nombre || ""));
   }

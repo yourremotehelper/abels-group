@@ -55,6 +55,9 @@
       <label for="telefono">Teléfono</label>
       <input type="text" id="telefono" placeholder="600 000 000">
 
+      <label for="fechaAlta">Fecha de alta (primer día que trabaja)</label>
+      <input type="date" id="fechaAlta" required>
+
       <label class="check-row" for="carnet"><input type="checkbox" id="carnet"> Tiene carnet de conducir</label>
       <input type="text" id="carnetTipo" placeholder="Tipo de carnet (B, C...)" style="display:none;">
 
@@ -81,6 +84,11 @@
   <div class="card">
     <h1 style="font-size:16px;margin-bottom:10px;">Todos los empleados</h1>
     <input type="text" id="buscador" placeholder="Buscar por nombre...">
+    <select id="filtroEstado" class="campo" aria-label="Ver">
+      <option value="activos">Trabajando ahora</option>
+      <option value="baja">Dados de baja</option>
+      <option value="todos">Todos</option>
+    </select>
     <select id="filtroCategoria" class="campo">
       <option value="">Todas las categorías</option>
     </select>
@@ -119,7 +127,7 @@
   import {
     collection, getDocs, addDoc, doc, updateDoc, deleteDoc
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-  import { avatar, comprimirFoto, textoCarnet, esc, puedeGestionarFichajes, cargarConfig } from "./js/registro.js";
+  import { avatar, comprimirFoto, textoCarnet, esc, puedeGestionarFichajes, cargarConfig, fechaLocal, fechaBonita, estaDeBaja } from "./js/registro.js";
   pintarSecciones("rrhh", "directorio");
 
   const errorMsg = document.getElementById("errorMsg");
@@ -128,6 +136,9 @@
   const empleadosList = document.getElementById("empleadosList");
   const buscador = document.getElementById("buscador");
   const filtroCategoria = document.getElementById("filtroCategoria");
+  const filtroEstado = document.getElementById("filtroEstado");
+  const fechaAltaInput = document.getElementById("fechaAlta");
+  fechaAltaInput.value = fechaLocal();
   const fotoInput = document.getElementById("fotoInput");
   const fotoPreview = document.getElementById("fotoPreview");
   const carnetCheck = document.getElementById("carnet");
@@ -209,7 +220,9 @@
     const empleados = todosLosEmpleados.filter(emp => {
       const coincideNombre = !textoBusqueda || ((emp.nombre || "") + " " + (emp.nombreReal || "")).toLowerCase().includes(textoBusqueda);
       const coincideCategoria = !categoriaFiltro || emp.categoria === categoriaFiltro;
-      return coincideNombre && coincideCategoria;
+      const ver = filtroEstado.value, baja = estaDeBaja(emp);
+      const coincideEstado = ver === "todos" || (ver === "baja" ? baja : !baja);
+      return coincideNombre && coincideCategoria && coincideEstado;
     });
 
     if (empleados.length === 0) {
@@ -232,6 +245,7 @@
             ${emp.nombreReal && emp.nombreReal !== emp.nombre ? `<p class="obra-meta">Nombre real: ${esc(emp.nombreReal)}</p>` : ""}
             <p class="obra-meta">${esc(emp.categoria || "Sin categoría")} · ${emp.telefono ? `<a href="tel:${esc(emp.telefono)}" style="color:var(--accent-dark);">${esc(emp.telefono)}</a>` : "sin teléfono"}</p>
             <p class="obra-meta">Obra: ${esc(nombreObra(emp.obraAsignada))}</p>
+            <p class="obra-meta">${emp.fechaAlta ? `Alta: ${fechaBonita(emp.fechaAlta)}` : "Alta: sin fecha"}${emp.fechaBaja ? ` · <span style="color:var(--danger);font-weight:600;">${estaDeBaja(emp) ? "De baja" : "Baja prevista"}: último día ${fechaBonita(emp.fechaBaja)}</span>` : ""}</p>
             <p class="obra-meta">${carnet ? `<span class="chip ok">Carnet: ${esc(carnet)}</span>` : '<span class="chip">Sin carnet</span>'}
               ${emp.tarjetaId && nombreTarjeta(emp.tarjetaId) ? `<span class="chip ok">Tarjeta: ${esc(nombreTarjeta(emp.tarjetaId))}</span>` : ""}
               ${puedeEditarVehiculos ? `<span class="chip ${tieneTopePropio(emp) ? "ok" : ""}">⏱️ Máx. extra: ${tieneTopePropio(emp) ? emp.topeExtras + " h/año" : "general (" + topeGeneral + " h)"}</span>` : ""}</p>
@@ -239,19 +253,50 @@
         </div>
         <div style="display:flex;gap:6px;">
           <button class="icon-btn btn-editar" title="Editar" aria-label="Editar" style="width:32px;height:32px;font-size:14px;">&#9998;</button>
-          <button class="icon-btn btn-borrar" title="Borrar" aria-label="Borrar" style="width:32px;height:32px;font-size:14px;">&#128465;</button>
+          ${emp.fechaBaja
+            ? `<button class="secondary btn-reincorporar" style="width:auto;height:32px;padding:0 10px;font-size:13px;">Quitar baja</button>`
+            : `<button class="secondary btn-baja" style="width:auto;height:32px;padding:0 10px;font-size:13px;color:var(--danger);border-color:var(--danger);">Dar de baja</button>`}
         </div>
       `;
 
-      item.querySelector(".btn-borrar").addEventListener("click", async () => {
-        if (!confirm(`¿Quitar a ${emp.nombre} del directorio? No borra su historial de fichajes ya guardados.`)) return;
-        await deleteDoc(doc(db, "empleados", emp.id));
+      const btnBaja = item.querySelector(".btn-baja");
+      if (btnBaja) btnBaja.addEventListener("click", () => abrirBaja(item, emp));
+      const btnRe = item.querySelector(".btn-reincorporar");
+      if (btnRe) btnRe.addEventListener("click", async () => {
+        if (!confirm(`¿Quitar la baja de ${emp.nombre}? Volverá a contar como trabajador en activo.`)) return;
+        await updateDoc(doc(db, "empleados", emp.id), { fechaBaja: null });
         cargarEmpleados();
       });
 
       item.querySelector(".btn-editar").addEventListener("click", () => abrirEdicion(item, emp));
 
       empleadosList.appendChild(item);
+    });
+  }
+
+  // Baja: se guarda el último día que trabaja. Todo lo anterior (fichajes, ausencias, recibís) se queda.
+  function abrirBaja(item, emp) {
+    if (item.querySelector(".caja-baja")) return;
+    const caja = document.createElement("div");
+    caja.className = "caja-baja";
+    caja.style.cssText = "flex-basis:100%;margin-top:10px;padding:10px 12px;border:1px dashed var(--danger);border-radius:8px;";
+    caja.innerHTML = `
+      <label style="font-size:12px;margin-bottom:4px;">Último día que trabaja ${esc(emp.nombre)}</label>
+      <input type="date" class="baja-fecha" value="${fechaLocal()}" min="${emp.fechaAlta || ""}" style="margin-bottom:6px;">
+      <p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">Hasta ese día sigue saliendo en el registro de asistencia. Sus horas, ausencias y recibís anteriores se quedan guardados.</p>
+      <div style="display:flex;gap:8px;">
+        <button class="primary baja-ok" style="height:38px;background:var(--danger);border-color:var(--danger);">Confirmar baja</button>
+        <button class="secondary baja-cancelar" style="height:38px;">Cancelar</button>
+      </div>`;
+    item.style.flexWrap = "wrap";
+    item.appendChild(caja);
+    caja.querySelector(".baja-cancelar").addEventListener("click", () => caja.remove());
+    caja.querySelector(".baja-ok").addEventListener("click", async () => {
+      const f = caja.querySelector(".baja-fecha").value;
+      if (!f) return;
+      if (emp.fechaAlta && f < emp.fechaAlta) { alert("La baja no puede ser antes del alta."); return; }
+      await updateDoc(doc(db, "empleados", emp.id), { fechaBaja: f });
+      cargarEmpleados();
     });
   }
 
@@ -285,7 +330,14 @@
         <select class="campo edit-obra" style="margin-bottom:10px;">
           ${opcionesObras(emp.obraAsignada)}
         </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label style="font-size:12px;margin-bottom:4px;">Fecha de alta</label>
+            <input type="date" class="edit-alta" value="${esc(emp.fechaAlta || "")}" style="margin-bottom:8px;"></div>
+          <div><label style="font-size:12px;margin-bottom:4px;">Último día (baja)</label>
+            <input type="date" class="edit-baja" value="${esc(emp.fechaBaja || "")}" style="margin-bottom:8px;"></div>
+        </div>
         <button class="primary btn-guardar" style="height:38px;">Guardar</button>
+        <button class="link-btn btn-borrar-todo" style="color:var(--danger);margin-top:10px;">Borrar del todo (solo si se creó por error)</button>
       </div>
     `;
     const fileIn = item.querySelector("#" + idf);
@@ -311,6 +363,12 @@
     const tipo = item.querySelector(".edit-carnet-tipo");
     chk.addEventListener("change", () => { tipo.style.display = chk.checked ? "block" : "none"; });
 
+    item.querySelector(".btn-borrar-todo").addEventListener("click", async () => {
+      if (!confirm(`¿Borrar a ${emp.nombre} del directorio por completo? Úsalo solo si se creó por error. Si ha dejado la empresa, usa "Dar de baja".`)) return;
+      await deleteDoc(doc(db, "empleados", emp.id));
+      cargarEmpleados();
+    });
+
     item.querySelector(".btn-guardar").addEventListener("click", async () => {
       const nuevoNombre = item.querySelector(".edit-nombre").value.trim();
       if (!nuevoNombre) return;
@@ -324,8 +382,11 @@
         tarjetaId: item.querySelector(".edit-tarjeta").value,
         carnet: chk.checked,
         carnetTipo: chk.checked ? tipo.value.trim() : "",
-        foto: fotoEditada
+        foto: fotoEditada,
+        fechaAlta: item.querySelector(".edit-alta").value || null,
+        fechaBaja: item.querySelector(".edit-baja").value || null
       };
+      if (cambios.fechaAlta && cambios.fechaBaja && cambios.fechaBaja < cambios.fechaAlta) { alert("La baja no puede ser antes del alta."); return; }
       if (puedeEditarVehiculos) cambios.topeExtras = leerTope(item.querySelector(".edit-tope").value);
       await updateDoc(doc(db, "empleados", emp.id), cambios);
       cargarEmpleados();
@@ -349,6 +410,8 @@
       carnet: carnetCheck.checked,
       carnetTipo: carnetCheck.checked ? carnetTipo.value.trim() : "",
       foto: fotoNueva,
+      fechaAlta: fechaAltaInput.value || fechaLocal(),
+      fechaBaja: null,
       activo: true
     };
     if (puedeEditarVehiculos) datos.topeExtras = leerTope(document.getElementById("topeExtras").value);
@@ -356,6 +419,7 @@
     try {
       await addDoc(collection(db, "empleados"), datos);
       document.getElementById("createForm").reset();
+      fechaAltaInput.value = fechaLocal();
       carnetTipo.style.display = "none";
       fotoNueva = "";
       fotoPreview.innerHTML = avatar({ nombre: "?" }, 56);
@@ -449,6 +513,7 @@
 
   buscador.addEventListener("input", pintarLista);
   filtroCategoria.addEventListener("change", pintarLista);
+  filtroEstado.addEventListener("change", pintarLista);
 
   requireAuth(async (user, perfil) => {
     pintarSecciones("rrhh", "directorio", perfil);
