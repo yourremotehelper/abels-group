@@ -214,6 +214,7 @@
     responsableDe, esResponsable, textoRecordatorio, DEPARTAMENTOS_INICIALES
   } from "./js/tareas.js";
   import { interpretar } from "./js/interpretar.js";
+  import { activarAvisos, avisosDisponibles } from "./js/push.js";
 
   const $ = id => document.getElementById(id);
   $("backBtn").addEventListener("click", () => window.location.href = "dashboard.html");
@@ -508,12 +509,12 @@
         actualizado: serverTimestamp()
       };
       // Si cambia el responsable, el nuevo recibe el aviso de tarea nueva
-      if (!nueva && claveResp(resp) !== respAntes) datos.vistaPor = [];
+      if (!nueva && claveResp(resp) !== respAntes) { datos.vistaPor = []; datos.pushNueva = false; }
       const btn = $("tGuardar"); btn.disabled = true; btn.textContent = "Guardando...";
       try {
         if (nueva) {
           await addDoc(collection(db, "tareas"), {
-            ...datos, ...cambiosDeEstado(estado), comentarios: [], vistaPor: [],
+            ...datos, ...cambiosDeEstado(estado), comentarios: [], vistaPor: [], pushNueva: false,
             instruccion: t.instruccion || "",
             creadoPor: yo.uid, creadoPorNombre: perfilYo.nombre || "", fechaCreacion: new Date().toISOString()
           });
@@ -627,11 +628,18 @@
   }
   $("depBtn").addEventListener("click", abrirDepartamentos);
 
-  // Avisos del sistema (además de la ventana dentro de la app)
-  if ("Notification" in window && Notification.permission === "default") {
+  // Avisos en el móvil con la app cerrada
+  avisosDisponibles().then(ok => {
+    if (!ok || Notification.permission === "granted") return;
     $("notiBtn").style.display = "";
-    $("notiBtn").addEventListener("click", async () => { try { await Notification.requestPermission(); } catch {} $("notiBtn").style.display = "none"; });
-  }
+    $("notiBtn").addEventListener("click", async () => {
+      try {
+        const r = await activarAvisos(true);
+        if (r === "ok") { $("notiBtn").style.display = "none"; alert("Listo: este dispositivo recibirá los avisos de tareas."); }
+        else if (r === "denied") alert("Has bloqueado los avisos. Se pueden activar desde los ajustes del móvil, en las notificaciones de la app.");
+      } catch (e) { console.error(e); alert("No se han podido activar los avisos en este dispositivo."); }
+    });
+  });
 
   // ---------- Arranque ----------
   requireAuth(async (user, perfil) => {

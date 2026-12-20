@@ -7,6 +7,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/f
 import {
   collection, doc, getDoc, onSnapshot, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { activarAvisos, avisosDisponibles } from "./push.js";
 import {
   recordatoriosPendientes, tareasNuevasPara, nombrePrioridad, textoRecordatorio, fechaBonita, DEPARTAMENTOS_INICIALES
 } from "./tareas.js";
@@ -64,7 +65,7 @@ function notificarSistema(clave, titulo, cuerpo, id) {
 
 // ---------- Tarea nueva ----------
 function avisoNueva(t) {
-  const clave = "n:" + t.id;
+  const clave = "n-" + t.id;   // mismo nombre que el aviso del móvil: si llegan los dos, se ve uno
   if (mostradas.has(clave)) return;
   mostradas.add(clave);
   estilos();
@@ -84,7 +85,7 @@ function avisoNueva(t) {
 // ---------- Recordatorio emergente (de uno en uno) ----------
 let modalAbierto = false;
 function avisoRecordatorio({ t, r }) {
-  const clave = "r:" + t.id + ":" + r.id;
+  const clave = "r-" + t.id + "-" + r.id;
   notificarSistema(clave, "⏰ Recordatorio", t.titulo, t.id);
   if (modalAbierto || mostradas.has(clave)) return;
   mostradas.add(clave);
@@ -117,6 +118,23 @@ function avisoRecordatorio({ t, r }) {
   document.body.appendChild(fondo);
 }
 
+function ofrecerAvisos() {
+  try { if (localStorage.getItem("avisos.ofrecido") === new Date().toDateString()) return; } catch {}
+  estilos();
+  const el = document.createElement("div");
+  el.className = "av-toast";
+  el.innerHTML = `<div class="av-tit">🔔 Avisos de tareas</div>
+    <div>Activa los avisos para enterarte de las tareas nuevas y los recordatorios aunque la app esté cerrada.</div>
+    <div class="av-acc"><button class="prim">Activar</button><button>Ahora no</button></div>`;
+  el.querySelector(".prim").addEventListener("click", async () => {
+    el.remove();
+    try { const r = await activarAvisos(true); if (r === "denied") alert("Has bloqueado los avisos. Se pueden activar desde los ajustes del móvil, en las notificaciones de la app."); }
+    catch (e) { console.error(e); alert("No se han podido activar los avisos en este dispositivo."); }
+  });
+  el.querySelectorAll("button")[1].addEventListener("click", () => { el.remove(); try { localStorage.setItem("avisos.ofrecido", new Date().toDateString()); } catch {} });
+  pila().appendChild(el);
+}
+
 function revisar() {
   if (!uid || !listo) return;
   tareasNuevasPara(tareas, uid, departamentos).forEach(avisoNueva);
@@ -138,5 +156,12 @@ onAuthStateChanged(auth, user => {
     revisar();
   }, err => console.warn("Avisos de tareas sin acceso:", err.message || err));
   setInterval(revisar, 30 * 1000);
+  // Avisos con la app cerrada: si ya dio permiso, se renueva el registro de este móvil;
+  // si aún no, en el inicio se le ofrece activarlos (iPhone exige que sea al tocar un botón)
+  avisosDisponibles().then(ok => {
+    if (!ok) return;
+    if (Notification.permission === "granted") activarAvisos(false).catch(e => console.warn("Avisos:", e));
+    else if (Notification.permission === "default" && /dashboard\.html$|\/$/.test(location.pathname)) ofrecerAvisos();
+  });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) revisar(); });
 });
