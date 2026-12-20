@@ -186,7 +186,7 @@
 
   function opcionesObras(seleccionada) {
     let html = `<option value="" ${!seleccionada ? "selected" : ""}>Sin asignar</option>`;
-    obras.forEach(o => {
+    obras.filter(o => !o.cerrada || o.id === seleccionada).forEach(o => {
       html += `<option value="${o.id}" ${seleccionada === o.id ? "selected" : ""}>${esc(o.nombre)}</option>`;
     });
     return html;

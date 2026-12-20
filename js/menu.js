@@ -27,7 +27,7 @@ export const GRUPOS = {
     secciones: [
       { id: "jornada", icono: "🕒", nombre: "Jornada", url: "ajustes.html" },
       { id: "festivos", icono: "📅", nombre: "Festivos", url: "festivos.html" },
-      { id: "obras", icono: "🏗️", nombre: "Obras", url: "obras.html", soloAdmin: true },
+      { id: "obras", icono: "🏗️", nombre: "Obras", url: "obras.html" },
       { id: "usuarios", icono: "🔑", nombre: "Usuarios", url: "usuarios.html", soloAdmin: true }
     ]
   }

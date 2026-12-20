@@ -211,7 +211,7 @@
     const fo = document.getElementById("filtroObra"), foSel = fo.value;
     fo.innerHTML = '<option value="">Todas las obras</option>' + obrasSnap.docs
       .map(d => ({ id: d.id, ...d.data() })).sort((x, y) => (x.nombre || "").localeCompare(y.nombre || ""))
-      .map(o => `<option value="${o.id}" ${o.id === foSel ? "selected" : ""}>${esc(o.nombre)}</option>`).join("");
+      .map(o => `<option value="${o.id}" ${o.id === foSel ? "selected" : ""}>${esc(o.nombre)}${o.cerrada ? " (cerrada)" : ""}</option>`).join("");
     vehiculos = vehSnap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
     obras = obrasSnap.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -238,7 +238,7 @@
         emp: e,
         carnet: !!e.carnet,
         existente: ex,
-        obraId: ex ? ex.obraId : (e.obraAsignada || ""),
+        obraId: ex ? ex.obraId : (obras.some(o => o.id === e.obraAsignada && !o.cerrada) ? e.obraAsignada : ""),
         entrada: ex ? (ex.horaEntrada || "") : "",
         salida: ex ? (ex.horaSalida || "") : "",
         vehiculoId: ex ? (ex.vehiculoId || "") : "",
@@ -264,7 +264,8 @@
 
   function opcionesObras(sel) {
     return `<option value="" ${!sel ? "selected" : ""}>Elegir obra...</option>` +
-      obras.map(o => `<option value="${o.id}" ${o.id === sel ? "selected" : ""}>${esc(o.nombre)}</option>`).join("");
+      obras.filter(o => !o.cerrada || o.id === sel)   // las obras cerradas no se ofrecen para apuntar horas
+        .map(o => `<option value="${o.id}" ${o.id === sel ? "selected" : ""}>${esc(o.nombre)}${o.cerrada ? " (cerrada)" : ""}</option>`).join("");
   }
 
   function nombreVehiculo(id) {

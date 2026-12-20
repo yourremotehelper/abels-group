@@ -378,7 +378,7 @@
     if (!personas.some(p => p.id === user.uid)) personas.push({ id: user.uid, nombre: perfil.nombre || user.email });
     try {
       const s = await getDocs(collection(db, "obras"));
-      obras = s.docs.map(d => ({ id: d.id, nombre: d.data().nombre || "Sin nombre", estado: (d.data().gestion || {}).estado }))
+      obras = s.docs.map(d => ({ id: d.id, nombre: d.data().nombre || "Sin nombre", estado: d.data().cerrada ? "cerrada" : (d.data().gestion || {}).estado }))
         .filter(o => o.estado !== "terminada" && o.estado !== "cerrada")
         .sort((a, b) => a.nombre.localeCompare(b.nombre));
     } catch (err) { console.error(err); }

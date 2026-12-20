@@ -110,13 +110,14 @@
       });
     });
 
-    empleados.forEach(e => { obraElegida[e.id] = e.obraAsignada || ""; });
+    empleados.forEach(e => { obraElegida[e.id] = obras.some(o => o.id === e.obraAsignada && !o.cerrada) ? e.obraAsignada : ""; });
     pintar();
   }
 
   function opcionesObras(sel) {
     return `<option value="" ${!sel ? "selected" : ""}>Elegir obra...</option>` +
-      obras.map(o => `<option value="${o.id}" ${o.id === sel ? "selected" : ""}>${esc(o.nombre)}</option>`).join("");
+      obras.filter(o => !o.cerrada || o.id === sel)
+        .map(o => `<option value="${o.id}" ${o.id === sel ? "selected" : ""}>${esc(o.nombre)}</option>`).join("");
   }
 
   function nombreVehiculo(id) {

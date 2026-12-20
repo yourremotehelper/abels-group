@@ -18,7 +18,7 @@
   </div>
   <nav class="secciones" id="secciones"></nav>
 
-  <div class="card">
+  <div class="card" id="crearCard" style="display:none;">
     <h1 style="font-size:16px;margin-bottom:14px;">Crear nueva obra</h1>
     <div class="error-msg" id="errorMsg"></div>
 
@@ -34,8 +34,14 @@
   </div>
 
   <div class="card">
-    <h1 style="font-size:16px;margin-bottom:10px;">Obras existentes</h1>
+    <h1 style="font-size:16px;margin-bottom:4px;">Obras abiertas</h1>
+    <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;">Cuando una obra termine, ciérrala: deja de salir para apuntar horas, pero todo lo hecho en ella se sigue pudiendo consultar.</p>
     <div id="obrasList"><div class="loading">Cargando...</div></div>
+  </div>
+
+  <div class="card">
+    <h1 style="font-size:16px;margin-bottom:10px;">Obras cerradas <span id="numCerradas" style="color:var(--text-muted);font-weight:400;"></span></h1>
+    <div id="cerradasList"><div class="loading">Cargando...</div></div>
   </div>
 </div>
 
@@ -51,56 +57,89 @@
   const errorMsg = document.getElementById("errorMsg");
   const createBtn = document.getElementById("createBtn");
   const obrasList = document.getElementById("obrasList");
+  const cerradasList = document.getElementById("cerradasList");
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let miNombre = "";
 
   document.getElementById("backBtn").addEventListener("click", () => {
     window.location.href = "dashboard.html";
   });
 
+  let esAdminUsuario = false;
+  const hoyTxt = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  const bonita = f => f ? f.split("-").reverse().join("/") : "";
+
   async function cargarObras() {
     const snap = await getDocs(collection(db, "obras"));
     if (snap.empty) {
       obrasList.innerHTML = '<div class="placeholder">Todavía no hay obras creadas.</div>';
+      cerradasList.innerHTML = "";
       return;
     }
-    obrasList.innerHTML = "";
-    snap.forEach(d => {
-      const o = d.data();
-      const item = document.createElement("div");
-      item.className = "obra-item";
-      item.style.alignItems = "flex-start";
+    const todas = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
+    const abiertas = todas.filter(o => !o.cerrada), cerradas = todas.filter(o => o.cerrada);
+    obrasList.innerHTML = abiertas.length ? "" : '<div class="placeholder">No hay obras abiertas.</div>';
+    cerradasList.innerHTML = cerradas.length ? "" : '<div class="placeholder" style="padding:10px 0;">No hay obras cerradas.</div>';
+    $("numCerradas").textContent = cerradas.length ? `(${cerradas.length})` : "";
+    abiertas.forEach(o => obrasList.appendChild(fila(o)));
+    cerradas.forEach(o => cerradasList.appendChild(fila(o)));
+  }
+
+  function fila(o) {
+    const item = document.createElement("div");
+    item.className = "obra-item";
+    item.style.alignItems = "flex-start";
+    item.style.cursor = "default";
+    item.innerHTML = `
+      <div style="flex:1;min-width:0;">
+        <p class="obra-name">${esc(o.nombre || "Sin nombre")}</p>
+        <p class="obra-meta">${esc(o.direccion || "")}</p>
+        ${o.cerrada ? `<p class="obra-meta">Cerrada${o.fechaCierre ? " el " + bonita(o.fechaCierre) : ""}${o.cerradaPor ? " por " + esc(o.cerradaPor) : ""}</p>` : ""}
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        ${esAdminUsuario ? `<button class="icon-btn btn-editar" title="Editar" aria-label="Editar" style="width:32px;height:32px;font-size:14px;">&#9998;</button>` : ""}
+        ${o.cerrada
+          ? `<button class="secondary btn-reabrir" style="width:auto;height:32px;padding:0 10px;font-size:13px;">Reabrir</button>`
+          : `<button class="secondary btn-cerrar" style="width:auto;height:32px;padding:0 10px;font-size:13px;">Cerrar obra</button>`}
+      </div>
+    `;
+    const cerrar = item.querySelector(".btn-cerrar");
+    if (cerrar) cerrar.addEventListener("click", async () => {
+      if (!confirm(`¿Cerrar "${o.nombre}"?\n\nDejará de salir para apuntar horas y fichar, pero sus horas y partes anteriores se siguen viendo en el panel, el coste por obra y las exportaciones. Se puede reabrir cuando quieras.`)) return;
+      await updateDoc(doc(db, "obras", o.id), { cerrada: true, fechaCierre: hoyTxt(), cerradaPor: miNombre });
+      cargarObras();
+    });
+    const reabrir = item.querySelector(".btn-reabrir");
+    if (reabrir) reabrir.addEventListener("click", async () => {
+      await updateDoc(doc(db, "obras", o.id), { cerrada: false, fechaCierre: null, cerradaPor: null });
+      cargarObras();
+    });
+    const editar = item.querySelector(".btn-editar");
+    if (editar) editar.addEventListener("click", () => {
       item.innerHTML = `
         <div style="flex:1;">
-          <p class="obra-name">${o.nombre || "Sin nombre"}</p>
-          <p class="obra-meta">${o.direccion || ""}</p>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button class="icon-btn btn-editar" title="Editar" aria-label="Editar" style="width:32px;height:32px;font-size:14px;">&#9998;</button>
-          <button class="icon-btn btn-borrar" title="Borrar obra" aria-label="Borrar obra" style="width:32px;height:32px;font-size:14px;">&#128465;</button>
+          <input type="text" class="edit-nombre" value="${esc(o.nombre || "")}" style="margin-bottom:8px;">
+          <input type="text" class="edit-direccion" value="${esc(o.direccion || "")}" style="margin-bottom:8px;">
+          <button class="primary btn-guardar" style="height:38px;">Guardar</button>
+          <button class="link-btn btn-borrar" style="color:var(--danger);margin-top:10px;">Borrar la obra (solo si se creó por error)</button>
         </div>
       `;
-      item.querySelector(".btn-borrar").addEventListener("click", async () => {
-        if (!confirm(`¿Borrar "${o.nombre}"? Esto no borra el histórico de fichajes ni de tareas que ya tuviera, solo la obra en sí y dejará de aparecer en el selector.`)) return;
-        await deleteDoc(doc(db, "obras", d.id));
+      item.querySelector(".btn-guardar").addEventListener("click", async () => {
+        const nuevoNombre = item.querySelector(".edit-nombre").value.trim();
+        const nuevaDireccion = item.querySelector(".edit-direccion").value.trim();
+        if (!nuevoNombre) return;
+        await updateDoc(doc(db, "obras", o.id), { nombre: nuevoNombre, direccion: nuevaDireccion });
         cargarObras();
       });
-      item.querySelector(".btn-editar").addEventListener("click", () => {
-        item.innerHTML = `
-          <div style="flex:1;">
-            <input type="text" class="edit-nombre" value="${o.nombre || ""}" style="margin-bottom:8px;">
-            <input type="text" class="edit-direccion" value="${o.direccion || ""}" style="margin-bottom:8px;">
-            <button class="primary btn-guardar" style="height:38px;">Guardar</button>
-          </div>
-        `;
-        item.querySelector(".btn-guardar").addEventListener("click", async () => {
-          const nuevoNombre = item.querySelector(".edit-nombre").value.trim();
-          const nuevaDireccion = item.querySelector(".edit-direccion").value.trim();
-          if (!nuevoNombre) return;
-          await updateDoc(doc(db, "obras", d.id), { nombre: nuevoNombre, direccion: nuevaDireccion });
-          cargarObras();
-        });
+      item.querySelector(".btn-borrar").addEventListener("click", async () => {
+        if (!confirm(`¿Borrar "${o.nombre}" del todo? Sus horas dejarán de verse en el panel y en los informes. Si la obra ha terminado, usa "Cerrar obra".`)) return;
+        await deleteDoc(doc(db, "obras", o.id));
+        cargarObras();
       });
-      obrasList.appendChild(item);
     });
+    return item;
   }
 
   document.getElementById("createForm").addEventListener("submit", async (e) => {
@@ -127,11 +166,14 @@
 
   requireAuth((user, perfil) => {
     pintarSecciones("ajustes", "obras", perfil);
-    if (perfil.rol !== "admin") {
-      alert("Solo un administrador puede gestionar obras.");
+    if (!["admin", "oficina"].includes(perfil.rol)) {
+      alert("Solo oficina y administración pueden gestionar obras.");
       window.location.href = "dashboard.html";
       return;
     }
+    esAdminUsuario = perfil.rol === "admin";
+    miNombre = perfil.nombre || "";
+    $("crearCard").style.display = esAdminUsuario ? "" : "none";
     cargarObras();
   });
 </script>

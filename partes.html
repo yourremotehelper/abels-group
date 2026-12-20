@@ -119,7 +119,7 @@
     $("partes").innerHTML = '<div class="loading">Cargando partes...</div>';
     const ds = new Date(dia + "T12:00:00").getDay();
     const libre = ds === 0 || ds === 6 || esFestivo(dia, cfg);
-    const lista = obras.filter(o => $("verTerminadas").checked || !["terminada", "cancelada"].includes((o.gestion || {}).estado));
+    const lista = obras.filter(o => $("verTerminadas").checked || !o.cerrada && !["terminada", "cancelada"].includes((o.gestion || {}).estado));
     const datos = await Promise.all(lista.map(o => cargarParte(o.id, dia).then(r => ({ o, ...r })).catch(() => ({ o, parte: null, fotos: [] }))));
     const con = datos.filter(d => d.parte), sin = datos.filter(d => !d.parte);
     $("cuenta").innerHTML = `${DIAS[ds].charAt(0).toUpperCase() + DIAS[ds].slice(1)} ${fechaBonita(dia)}${libre ? " (no laborable)" : ""}: <b>${con.length} de ${datos.length}</b> obras con parte` +

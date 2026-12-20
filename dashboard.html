@@ -96,7 +96,7 @@
       bloque("📝", "Registro de asistencia", "Apuntar horas, horas extra y faltas", "registro.html", !esAdmin(perfil));
       if (!esAdmin(perfil)) bloque("🏗️", "Obras", "Partes diarios de cada obra, con fotos", "partes.html");
       bloque("👥", "RRHH", esAdmin(perfil) ? "Directorio, ausencias, horas extra, pagos y coste por obra" : "Directorio, ausencias y vacaciones, horas extra", "ausencias.html");
-      bloque("⚙️", "Ajustes", "Jornada, festivos" + (esAdmin(perfil) ? ", obras y usuarios" : ""), "ajustes.html");
+      bloque("⚙️", "Ajustes", "Jornada, festivos, obras" + (esAdmin(perfil) ? " y usuarios" : ""), "ajustes.html");
     } else {
       bloque("📇", "Directorio de empleados", "Teléfonos y datos de la cuadrilla", "empleados.html");
     }
@@ -118,6 +118,7 @@
         }
       }
 
+      obras = obras.filter(o => !o.cerrada);   // las cerradas ya no se fichan
       if (obras.length === 0) {
         obrasCard.innerHTML = '<div class="placeholder">No tienes obras asignadas todavía.</div>';
         return;
