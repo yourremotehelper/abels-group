@@ -86,6 +86,62 @@
   .nuevo-com { display: flex; gap: 8px; }
   .nuevo-com input { margin: 0; flex: 1; min-width: 0; }
   .nuevo-com button { width: auto; padding: 0 14px; height: 44px; }
+
+  .screen.tablero { max-width: 1400px; }
+  .nueva-card { margin-bottom: 14px; }
+  .dictar { display: flex; gap: 8px; align-items: stretch; }
+  .dictar textarea { flex: 1; min-height: 64px; margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; font-size: 15px; background: var(--bg); color: var(--text); resize: vertical; }
+  .dictar textarea:focus { outline: none; border-color: var(--accent); }
+  .mic { width: 56px; flex-shrink: 0; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); font-size: 24px; cursor: pointer; }
+  .mic.on { background: var(--danger); border-color: var(--danger); color: #fff; animation: latir 1s infinite; }
+  @keyframes latir { 50% { opacity: .6; } }
+  .dictar-acc { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+  .dictar-acc button.primary { width: auto; padding: 0 18px; height: 42px; }
+  .ayuda { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; }
+  .barra2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .barra2 .sep { flex: 1; }
+  .barra2 label.chk { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
+  .barra2 label.chk input { width: 18px; height: 18px; margin: 0; }
+  .btn-s { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn-s.on { background: var(--text); border-color: var(--text); color: #fff; }
+  .tabla-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+  table.tt { border-collapse: collapse; width: 100%; min-width: 1180px; font-size: 13px; }
+  .tt th { text-align: left; font-size: 12px; color: var(--text-secondary); background: #F3F0EA; padding: 8px 8px 4px; white-space: nowrap; position: sticky; top: 0; }
+  .tt tr.filtros th { padding: 2px 6px 8px; font-weight: 400; }
+  .tt tr.filtros select, .tt tr.filtros input { width: 100%; min-width: 90px; height: 32px; margin: 0; padding: 0 6px; font-size: 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); font-family: inherit; }
+  .tt tr.filtros input.fil-on, .tt tr.filtros select.fil-on { border-color: var(--accent); background: var(--accent-bg); }
+  .tt .rango { display: grid; gap: 3px; }
+  .tt td { padding: 9px 8px; border-top: 1px solid var(--border); vertical-align: top; }
+  .tt tbody tr { cursor: pointer; }
+  .tt tbody tr:hover td { background: #FAF8F4; }
+  .tt tr.urg td:first-child { box-shadow: inset 4px 0 0 var(--danger); }
+  .tt tr.hecha td { color: var(--text-muted); }
+  .tt tr.hecha .desc { text-decoration: line-through; }
+  .tt .desc { font-weight: 600; color: var(--text); max-width: 280px; }
+  .tt .vencida { color: var(--danger); font-weight: 700; }
+  .tt .hoyf { color: #7A4A00; font-weight: 700; }
+  .tt select.est { height: 30px; margin: 0; padding: 0 4px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font-family: inherit; }
+  .tt .rec { font-size: 12px; white-space: nowrap; }
+  .tt .vacio-t { text-align: center; color: var(--text-muted); padding: 24px; cursor: default; }
+  .cuenta { font-size: 13px; color: var(--text-secondary); margin: 8px 2px; }
+  .det .detectado { background: var(--accent-bg); border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
+  .det .auto { box-shadow: 0 0 0 2px var(--accent-bg); }
+  .prios { display: flex; gap: 6px; margin-bottom: 12px; }
+  .prios label { flex: 1; margin: 0; }
+  .prios input { display: none; }
+  .prios span { display: block; text-align: center; padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .prios input:checked + span { background: var(--text); border-color: var(--text); color: #fff; }
+  .recs { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+  .recs h4 { margin: 0 0 8px; font-size: 14px; }
+  .rec-item { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 13px; padding: 6px 10px; background: var(--bg); border-radius: 8px; margin-bottom: 6px; }
+  .rec-nuevo { display: grid; grid-template-columns: 1fr 100px 1fr auto; gap: 6px; }
+  .rec-nuevo input, .rec-nuevo select, .rec-nuevo button { margin: 0; height: 40px; font-size: 13px; min-width: 0; }
+  .rec-nuevo button { width: auto; padding: 0 12px; }
+  @media (max-width: 560px) { .rec-nuevo { grid-template-columns: 1fr 1fr; } }
+  .dep { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .dep .miembros { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+  .dep .miembros label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; }
+  .dep .miembros input { width: 16px; height: 16px; margin: 0; }
 </style>
 </head>
 <body>
@@ -93,194 +149,312 @@
   <div class="topbar">
     <button class="icon-btn" id="backBtn" title="Volver" aria-label="Volver">&#8592;</button>
     <div class="topbar-info">
-      <p class="topbar-obra" id="userName">Oficina</p>
-      <p class="topbar-title">✅ Tablero de tareas</p>
+      <p class="topbar-obra" id="userName">Tareas</p>
+      <p class="topbar-title">✅ Gestión de tareas</p>
     </div>
   </div>
 
-  <div class="barra">
-    <div class="chips" role="group" aria-label="Ver tareas de">
-      <button class="chip-f on" data-ver="mias">Mis tareas</button>
-      <button class="chip-f" data-ver="todas">Todas</button>
+  <div class="card nueva-card">
+    <label for="instr" style="margin-bottom:6px;">Nueva tarea: escríbela o díctala como hablarías</label>
+    <div class="dictar">
+      <textarea id="instr" placeholder="Ej.: Es urgente que este viernes desde el almacén se lleve un bote de pintura a la obra de Sa Ràpita. Avisa al equipo de almacén el viernes a las 07:30"></textarea>
+      <button class="mic" id="micBtn" title="Dictar" aria-label="Dictar con el micrófono">🎤</button>
     </div>
-    <select class="campo" id="fPersona" aria-label="Persona"><option value="">Cualquier persona</option></select>
-    <select class="campo" id="fObra" aria-label="Obra"><option value="">Todas las obras</option></select>
-    <input type="search" id="fTexto" placeholder="Buscar..." aria-label="Buscar">
-    <button class="primary nueva" id="nuevaBtn">+ Nueva tarea</button>
+    <div class="dictar-acc">
+      <button class="primary" id="interpretarBtn">Crear tarea</button>
+      <button class="link-btn" id="manualBtn">o rellenarla a mano</button>
+      <span id="micEstado" class="ayuda" style="margin:0;"></span>
+    </div>
+    <p class="ayuda">La app saca sola la fecha, la obra, el responsable, la prioridad y los avisos. Antes de guardar puedes revisarlo y cambiar lo que haga falta.</p>
   </div>
 
-  <div class="pestanas" id="pestanas"></div>
-  <div class="columnas" id="columnas"><div class="loading">Cargando tareas...</div></div>
-  <p class="info" style="text-align:center;margin-top:14px;">En el ordenador puedes arrastrar las tarjetas de una columna a otra. Los cambios los ven todos al momento.</p>
+  <div class="barra2">
+    <button class="btn-s on" data-vista="tabla">📋 Tabla</button>
+    <button class="btn-s" data-vista="tablero">🗂️ Tablero</button>
+    <button class="btn-s" data-rapido="mias">Mis tareas</button>
+    <button class="btn-s" data-rapido="creadas">Creadas por mí</button>
+    <label class="chk"><input type="checkbox" id="verHechas"> Mostrar realizadas</label>
+    <span class="sep"></span>
+    <button class="btn-s" id="limpiarBtn">Quitar filtros</button>
+    <button class="btn-s" id="depBtn">👥 Departamentos</button>
+    <button class="btn-s" id="notiBtn" style="display:none;">🔔 Activar avisos en este dispositivo</button>
+  </div>
+
+  <div id="vistaTabla">
+    <div class="tabla-wrap">
+      <table class="tt">
+        <thead>
+          <tr><th>Fecha prevista</th><th>Descripción</th><th>Obra</th><th>Responsable</th><th>Creada por</th><th>Prioridad</th><th>Estado</th><th>Recordatorios</th><th>Cerrada por</th><th>Fecha de cierre</th></tr>
+          <tr class="filtros" id="filaFiltros"></tr>
+        </thead>
+        <tbody id="cuerpo"><tr><td colspan="10" class="vacio-t">Cargando tareas...</td></tr></tbody>
+      </table>
+    </div>
+    <p class="cuenta" id="cuenta"></p>
+  </div>
+
+  <div id="vistaTablero" style="display:none;">
+    <div class="pestanas" id="pestanas"></div>
+    <div class="columnas" id="columnas"></div>
+  </div>
 </div>
 
 <dialog class="det" id="det"></dialog>
+<dialog class="det" id="depDlg"></dialog>
 
 <script type="module">
   import { requireAuth } from "./js/auth.js";
   import { db } from "./js/firebase-config.js";
   import {
-    collection, getDocs, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, arrayUnion
+    collection, getDocs, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, serverTimestamp, arrayUnion
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
   import { esAdmin, puedeGestionarFichajes, esc, fechaLocal } from "./js/registro.js";
-  import { ESTADOS, ordenarColumna, estadoFecha, iniciales, fechaBonita, coincide } from "./js/tareas.js";
+  import {
+    ESTADOS, PRIORIDADES, nombreEstado, nombrePrioridad, ordenarColumna, estadoFecha, iniciales, fechaBonita,
+    responsableDe, esResponsable, textoRecordatorio, DEPARTAMENTOS_INICIALES
+  } from "./js/tareas.js";
+  import { interpretar } from "./js/interpretar.js";
 
   const $ = id => document.getElementById(id);
   $("backBtn").addEventListener("click", () => window.location.href = "dashboard.html");
 
   let yo = null, perfilYo = null;
-  let tareas = [], personas = [], obras = [];
-  let ver = "mias", colMovil = "pendiente";
-  const HECHAS_VISIBLES = 15;
-  let verTodasHechas = false;
-  try { ver = localStorage.getItem("tareas.ver") || "mias"; } catch {}
+  let tareas = [], personas = [], obras = [], todasObras = [], departamentos = DEPARTAMENTOS_INICIALES;
+  let vista = "tabla", rapido = "", colMovil = "pendiente";
+  try { vista = localStorage.getItem("tareas.vista") || "tabla"; } catch {}
+  const nuevoId = () => Math.random().toString(36).slice(2, 10);
+  const nombreObra = id => (todasObras.find(o => o.id === id) || {}).nombre || "";
 
-  // ---------- Filtros ----------
-  document.querySelectorAll(".chip-f").forEach(b => {
-    b.classList.toggle("on", b.dataset.ver === ver);
-    b.addEventListener("click", () => {
-      ver = b.dataset.ver;
-      try { localStorage.setItem("tareas.ver", ver); } catch {}
-      document.querySelectorAll(".chip-f").forEach(x => x.classList.toggle("on", x === b));
-      if (ver === "mias") $("fPersona").value = "";
+  // ---------- Filtros por columna (se combinan entre sí) ----------
+  const F = { fDesde: "", fHasta: "", texto: "", obra: "", resp: "", creador: "", prio: "", estado: "", rec: "", cerrador: "", cDesde: "", cHasta: "" };
+  const claveResp = r => r ? `${r.tipo === "departamento" ? "d" : "p"}:${r.id}` : "__nadie";
+  const opt = (v, txt, sel) => `<option value="${esc(v)}" ${v === sel ? "selected" : ""}>${esc(txt)}</option>`;
+  function pintarFiltros() {
+    const creadores = [...new Map(tareas.filter(t => t.creadoPor).map(t => [t.creadoPor, t.creadoPorNombre || "—"])).entries()];
+    const cerradores = [...new Map(tareas.filter(t => t.hechoPor).map(t => [t.hechoPor, t.hechoPorNombre || "—"])).entries()];
+    const on = v => v ? "fil-on" : "";
+    $("filaFiltros").innerHTML = `
+      <th><div class="rango"><input type="date" data-f="fDesde" value="${F.fDesde}" class="${on(F.fDesde)}" aria-label="Fecha prevista desde" title="Desde"><input type="date" data-f="fHasta" value="${F.fHasta}" class="${on(F.fHasta)}" aria-label="Fecha prevista hasta" title="Hasta"></div></th>
+      <th><input type="search" data-f="texto" value="${esc(F.texto)}" class="${on(F.texto)}" placeholder="Buscar..." aria-label="Buscar en la descripción"></th>
+      <th><select data-f="obra" class="${on(F.obra)}" aria-label="Filtrar por obra">${opt("", "Todas", F.obra)}${opt("__ninguna", "Sin obra", F.obra)}${todasObras.map(o => opt(o.id, o.nombre, F.obra)).join("")}</select></th>
+      <th><select data-f="resp" class="${on(F.resp)}" aria-label="Filtrar por responsable">${opt("", "Todos", F.resp)}<optgroup label="Departamentos">${departamentos.map(d => opt("d:" + d.id, d.nombre, F.resp)).join("")}</optgroup><optgroup label="Personas">${personas.map(p => opt("p:" + p.id, p.nombre, F.resp)).join("")}</optgroup>${opt("__nadie", "Sin asignar", F.resp)}</select></th>
+      <th><select data-f="creador" class="${on(F.creador)}" aria-label="Filtrar por quién la creó">${opt("", "Todos", F.creador)}${creadores.map(([id, n]) => opt(id, n, F.creador)).join("")}</select></th>
+      <th><select data-f="prio" class="${on(F.prio)}" aria-label="Filtrar por prioridad">${opt("", "Todas", F.prio)}${PRIORIDADES.map(p => opt(p.id, `${p.icono} ${p.nombre}`, F.prio)).join("")}</select></th>
+      <th><select data-f="estado" class="${on(F.estado)}" aria-label="Filtrar por estado">${opt("", "Todos", F.estado)}${ESTADOS.map(e => opt(e.id, `${e.icono} ${e.nombre}`, F.estado)).join("")}</select></th>
+      <th><select data-f="rec" class="${on(F.rec)}" aria-label="Filtrar por recordatorios">${opt("", "Todas", F.rec)}${opt("con", "Con recordatorio", F.rec)}${opt("sin", "Sin recordatorio", F.rec)}</select></th>
+      <th><select data-f="cerrador" class="${on(F.cerrador)}" aria-label="Filtrar por quién la cerró">${opt("", "Todos", F.cerrador)}${cerradores.map(([id, n]) => opt(id, n, F.cerrador)).join("")}</select></th>
+      <th><div class="rango"><input type="date" data-f="cDesde" value="${F.cDesde}" class="${on(F.cDesde)}" aria-label="Cerrada desde" title="Desde"><input type="date" data-f="cHasta" value="${F.cHasta}" class="${on(F.cHasta)}" aria-label="Cerrada hasta" title="Hasta"></div></th>`;
+    $("filaFiltros").querySelectorAll("[data-f]").forEach(el => el.addEventListener(el.type === "search" ? "input" : "change", () => {
+      F[el.dataset.f] = el.value;
+      if (el.dataset.f === "estado" && el.value === "hecho") $("verHechas").checked = true;
+      if (el.dataset.f === "cerrador" || el.dataset.f === "cDesde" || el.dataset.f === "cHasta") if (el.value) $("verHechas").checked = true;
+      rapido = ""; pintarRapido();
+      el.classList.toggle("fil-on", !!el.value);
       pintar();
-    });
-  });
-  $("fPersona").addEventListener("change", () => {
-    if ($("fPersona").value) { ver = "todas"; document.querySelectorAll(".chip-f").forEach(x => x.classList.toggle("on", x.dataset.ver === "todas")); }
-    pintar();
-  });
-  $("fObra").addEventListener("change", pintar);
-  $("fTexto").addEventListener("input", pintar);
-
-  function filtradas() {
-    return tareas.filter(t => coincide(t, {
-      persona: ver === "mias" ? yo.uid : $("fPersona").value,
-      obra: $("fObra").value,
-      texto: $("fTexto").value
     }));
   }
 
-  // ---------- Tablero ----------
+  const sinTildes = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  function filtradas() {
+    const verHechas = $("verHechas").checked;
+    return tareas.filter(t => {
+      const est = t.estado || "pendiente";
+      if (!verHechas && est === "hecho") return false;
+      if (rapido === "mias" && !esResponsable(t, yo.uid, departamentos)) return false;
+      if (rapido === "creadas" && t.creadoPor !== yo.uid) return false;
+      const f = t.fechaLimite || "";
+      if (F.fDesde && (!f || f < F.fDesde)) return false;
+      if (F.fHasta && (!f || f > F.fHasta)) return false;
+      if (F.texto) {
+        const donde = sinTildes([t.titulo, t.descripcion, t.instruccion, t.obraNombre].join(" "));
+        if (!sinTildes(F.texto).split(/\s+/).filter(Boolean).every(p => donde.includes(p))) return false;
+      }
+      if (F.obra === "__ninguna" ? !!t.obraId : (F.obra && t.obraId !== F.obra)) return false;
+      if (F.resp && claveResp(responsableDe(t)) !== F.resp) return false;
+      if (F.creador && t.creadoPor !== F.creador) return false;
+      if (F.prio && (t.prioridad || "normal") !== F.prio) return false;
+      if (F.estado && est !== F.estado) return false;
+      const nRec = (t.recordatorios || []).length;
+      if (F.rec === "con" && !nRec) return false;
+      if (F.rec === "sin" && nRec) return false;
+      if (F.cerrador && t.hechoPor !== F.cerrador) return false;
+      const c = (t.hechoEn || "").slice(0, 10) && fechaLocal(new Date(t.hechoEn));
+      if (F.cDesde && (!c || c < F.cDesde)) return false;
+      if (F.cHasta && (!c || c > F.cHasta)) return false;
+      return true;
+    });
+  }
+
+  // Orden: sin terminar primero; dentro, por fecha prevista (sin fecha al final) y urgentes antes
+  function ordenTabla(a, b) {
+    const ha = a.estado === "hecho", hb = b.estado === "hecho";
+    if (ha !== hb) return ha - hb;
+    if (ha) return (b.hechoEn || "").localeCompare(a.hechoEn || "");
+    return (a.fechaLimite || "9999").localeCompare(b.fechaLimite || "9999") ||
+      ((b.prioridad === "urgente") - (a.prioridad === "urgente")) ||
+      (a.fechaCreacion || "").localeCompare(b.fechaCreacion || "");
+  }
+
+  const horaCierre = iso => { if (!iso) return ""; const d = new Date(iso); return `${fechaBonita(fechaLocal(d))}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+  function pintarTabla(lista) {
+    const hoy = fechaLocal();
+    $("cuerpo").innerHTML = lista.length ? lista.slice().sort(ordenTabla).map(t => {
+      const r = responsableDe(t);
+      const ef = estadoFecha(t, hoy);
+      const recs = (t.recordatorios || []).slice().sort((a, b) => a.cuando.localeCompare(b.cuando));
+      return `<tr data-id="${esc(t.id)}" class="${t.prioridad === "urgente" && t.estado !== "hecho" ? "urg" : ""} ${t.estado === "hecho" ? "hecha" : ""}">
+        <td class="${ef === "tarde" ? "vencida" : ef === "hoy" ? "hoyf" : ""}">${t.fechaLimite ? esc(fechaBonita(t.fechaLimite)) + (ef === "tarde" ? " ⏰" : ef === "hoy" ? " (hoy)" : "") : "—"}</td>
+        <td><div class="desc">${esc(t.titulo)}</div>${(t.comentarios || []).length ? `<span style="font-size:11px;color:var(--text-muted);">💬 ${(t.comentarios || []).length}</span>` : ""}</td>
+        <td>${esc(t.obraNombre || nombreObra(t.obraId)) || "—"}</td>
+        <td>${r ? (r.tipo === "departamento" ? "👥 " : "") + esc(r.nombre) : "—"}</td>
+        <td>${esc(t.creadoPorNombre || "—")}</td>
+        <td style="white-space:nowrap;">${esc(nombrePrioridad(t.prioridad))}</td>
+        <td><select class="est" data-est="${esc(t.id)}" aria-label="Estado">${ESTADOS.map(e => `<option value="${e.id}" ${(t.estado || "pendiente") === e.id ? "selected" : ""}>${e.icono} ${e.nombre}</option>`).join("")}</select></td>
+        <td class="rec">${recs.length ? recs.map(x => `🔔 ${esc(textoRecordatorio(x.cuando))}`).join("<br>") : "—"}</td>
+        <td>${esc(t.hechoPorNombre || "—")}</td>
+        <td style="white-space:nowrap;">${t.hechoEn ? esc(horaCierre(t.hechoEn)) : "—"}</td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="10" class="vacio-t">No hay tareas con estos filtros.</td></tr>`;
+    const abiertas = lista.filter(t => t.estado !== "hecho").length;
+    $("cuenta").textContent = `${lista.length} tarea${lista.length === 1 ? "" : "s"}${lista.length !== abiertas ? ` (${abiertas} sin terminar)` : ""}${$("verHechas").checked ? "" : " · las realizadas están ocultas"}`;
+    $("cuerpo").querySelectorAll("tr[data-id]").forEach(tr => tr.addEventListener("click", e => { if (!e.target.closest("select")) abrir(tr.dataset.id); }));
+    $("cuerpo").querySelectorAll("select.est").forEach(sel => sel.addEventListener("change", () => mover(sel.dataset.est, sel.value)));
+  }
+
+  // ---------- Tablero (columnas) ----------
   function tarjetaHTML(t) {
     const f = estadoFecha(t, fechaLocal());
+    const r = responsableDe(t);
     const etFecha = !t.fechaLimite ? "" :
       `<span class="et ${f === "tarde" ? "tarde" : f === "hoy" ? "hoy" : ""}">${f === "tarde" ? "⏰ Vencida · " : f === "hoy" ? "Hoy · " : "📅 "}${fechaBonita(t.fechaLimite)}</span>`;
     const sig = ESTADOS[ESTADOS.findIndex(e => e.id === t.estado) + 1];
-    const nCom = (t.comentarios || []).length;
     return `<div class="tarjeta ${t.prioridad === "urgente" && t.estado !== "hecho" ? "urgente" : ""} ${t.estado === "hecho" ? "hecha" : ""}" draggable="true" data-id="${t.id}" tabindex="0" role="button" aria-label="Abrir tarea ${esc(t.titulo)}">
       <div class="tit">${esc(t.titulo)}</div>
       <div class="meta">
-        ${t.prioridad === "urgente" && t.estado !== "hecho" ? '<span class="et urg">Urgente</span>' : ""}
+        ${t.prioridad === "urgente" && t.estado !== "hecho" ? '<span class="et urg">🔴 Urgente</span>' : ""}
         ${t.obraNombre ? `<span class="et obra">🏗️ ${esc(t.obraNombre)}</span>` : ""}
         ${t.estado !== "hecho" ? etFecha : ""}
-        ${nCom ? `<span class="et">💬 ${nCom}</span>` : ""}
+        ${(t.recordatorios || []).length ? `<span class="et">🔔 ${(t.recordatorios || []).length}</span>` : ""}
       </div>
       <div class="pie">
-        <span class="quien">${t.asignadoA ? `<span class="avatar">${esc(iniciales(t.asignadoNombre))}</span><span class="nombre">${esc(t.asignadoNombre || "")}</span>` : '<span class="avatar nadie">?</span><span class="nombre">Sin asignar</span>'}</span>
-        ${sig ? `<button class="mover" data-mover="${t.id}" data-a="${sig.id}" title="Pasar a «${sig.nombre}»">${sig.id === "hecho" ? "✓ Hecha" : "▶ Empezar"}</button>` : ""}
+        <span class="quien">${r ? `<span class="avatar">${r.tipo === "departamento" ? "👥" : esc(iniciales(r.nombre))}</span><span class="nombre">${esc(r.nombre)}</span>` : '<span class="avatar nadie">?</span><span class="nombre">Sin asignar</span>'}</span>
+        ${sig ? `<button class="mover" data-mover="${t.id}" data-a="${sig.id}">${sig.id === "hecho" ? "✓ Realizada" : "▶ Empezar"}</button>` : ""}
       </div>
     </div>`;
+  }
+  function pintarTablero(lista) {
+    const porEstado = Object.fromEntries(ESTADOS.map(e => [e.id, ordenarColumna(lista.filter(t => (t.estado || "pendiente") === e.id), e.id)]));
+    const estados = ESTADOS.filter(e => e.id !== "hecho" || $("verHechas").checked);
+    if (!estados.some(e => e.id === colMovil)) colMovil = "pendiente";
+    $("pestanas").innerHTML = estados.map(e => `<button data-col="${e.id}" class="${colMovil === e.id ? "on" : ""}">${e.nombre} (${porEstado[e.id].length})</button>`).join("");
+    $("pestanas").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { colMovil = b.dataset.col; pintar(); }));
+    $("columnas").style.gridTemplateColumns = `repeat(${estados.length}, minmax(0, 1fr))`;
+    $("columnas").innerHTML = estados.map(e => `<section class="col ${colMovil === e.id ? "visible" : ""}" data-col="${e.id}" aria-label="${e.nombre}">
+        <h2>${e.icono} ${e.nombre} <span class="n">${porEstado[e.id].length}</span></h2>
+        ${porEstado[e.id].map(tarjetaHTML).join("") || '<div class="vacia">Nada aquí</div>'}
+      </section>`).join("");
+    $("columnas").querySelectorAll(".tarjeta").forEach(el => {
+      el.addEventListener("click", e => { if (!e.target.closest("[data-mover]")) abrir(el.dataset.id); });
+      el.addEventListener("keydown", e => { if (e.key === "Enter") abrir(el.dataset.id); });
+      el.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", el.dataset.id); el.classList.add("arrastrando"); });
+      el.addEventListener("dragend", () => el.classList.remove("arrastrando"));
+    });
+    $("columnas").querySelectorAll("[data-mover]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); mover(b.dataset.mover, b.dataset.a); }));
+    $("columnas").querySelectorAll(".col").forEach(col => {
+      col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("sobre"); });
+      col.addEventListener("dragleave", e => { if (!col.contains(e.relatedTarget)) col.classList.remove("sobre"); });
+      col.addEventListener("drop", e => { e.preventDefault(); col.classList.remove("sobre"); const id = e.dataTransfer.getData("text/plain"); if (id) mover(id, col.dataset.col); });
+    });
   }
 
   function pintar() {
     const lista = filtradas();
-    const porEstado = Object.fromEntries(ESTADOS.map(e => [e.id, ordenarColumna(lista.filter(t => (t.estado || "pendiente") === e.id), e.id)]));
-    $("pestanas").innerHTML = ESTADOS.map(e => `<button data-col="${e.id}" class="${colMovil === e.id ? "on" : ""}">${e.nombre} (${porEstado[e.id].length})</button>`).join("");
-    $("pestanas").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { colMovil = b.dataset.col; pintar(); }));
-
-    $("columnas").innerHTML = ESTADOS.map(e => {
-      let items = porEstado[e.id];
-      let mas = "";
-      if (e.id === "hecho" && !verTodasHechas && items.length > HECHAS_VISIBLES) {
-        mas = `<button class="mas" id="verMasHechas">Ver las ${items.length - HECHAS_VISIBLES} anteriores</button>`;
-        items = items.slice(0, HECHAS_VISIBLES);
-      }
-      const vacio = e.id === "pendiente" ? (ver === "mias" ? "No tienes tareas pendientes 🎉" : "Nada por hacer") : e.id === "en_curso" ? "Nada en curso" : "Todavía no hay tareas hechas";
-      return `<section class="col ${colMovil === e.id ? "visible" : ""}" data-col="${e.id}" aria-label="${e.nombre}">
-        <h2>${e.icono} ${e.nombre} <span class="n">${porEstado[e.id].length}</span></h2>
-        ${items.map(tarjetaHTML).join("") || `<div class="vacia">${vacio}</div>`}
-        ${mas}
-      </section>`;
-    }).join("");
-
-    const vm = $("verMasHechas");
-    if (vm) vm.addEventListener("click", () => { verTodasHechas = true; pintar(); });
-
-    $("columnas").querySelectorAll(".tarjeta").forEach(el => {
-      el.addEventListener("click", e => { if (!e.target.closest("[data-mover]")) abrir(el.dataset.id); });
-      el.addEventListener("keydown", e => { if (e.key === "Enter") abrir(el.dataset.id); });
-      el.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", el.dataset.id); e.dataTransfer.effectAllowed = "move"; el.classList.add("arrastrando"); });
-      el.addEventListener("dragend", () => el.classList.remove("arrastrando"));
-    });
-    $("columnas").querySelectorAll("[data-mover]").forEach(b => b.addEventListener("click", e => {
-      e.stopPropagation();
-      mover(b.dataset.mover, b.dataset.a);
-    }));
-    $("columnas").querySelectorAll(".col").forEach(col => {
-      col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("sobre"); });
-      col.addEventListener("dragleave", e => { if (!col.contains(e.relatedTarget)) col.classList.remove("sobre"); });
-      col.addEventListener("drop", e => {
-        e.preventDefault(); col.classList.remove("sobre");
-        const id = e.dataTransfer.getData("text/plain");
-        if (id) mover(id, col.dataset.col);
-      });
-    });
+    $("vistaTabla").style.display = vista === "tabla" ? "" : "none";
+    $("vistaTablero").style.display = vista === "tablero" ? "" : "none";
+    document.querySelectorAll("[data-vista]").forEach(b => b.classList.toggle("on", b.dataset.vista === vista));
+    vista === "tabla" ? pintarTabla(lista) : pintarTablero(lista);
   }
+  function pintarRapido() { document.querySelectorAll("[data-rapido]").forEach(b => b.classList.toggle("on", b.dataset.rapido === rapido)); }
 
+  document.querySelectorAll("[data-vista]").forEach(b => b.addEventListener("click", () => { vista = b.dataset.vista; try { localStorage.setItem("tareas.vista", vista); } catch {} pintar(); }));
+  document.querySelectorAll("[data-rapido]").forEach(b => b.addEventListener("click", () => { rapido = rapido === b.dataset.rapido ? "" : b.dataset.rapido; pintarRapido(); pintar(); }));
+  $("verHechas").addEventListener("change", pintar);
+  $("limpiarBtn").addEventListener("click", () => { Object.keys(F).forEach(k => F[k] = ""); rapido = ""; $("verHechas").checked = false; pintarRapido(); pintarFiltros(); pintar(); });
+
+  // ---------- Cambiar estado: al marcar «Realizado» se guarda quién, día y hora ----------
   function cambiosDeEstado(estado) {
     const c = { estado, actualizado: serverTimestamp() };
     if (estado === "hecho") { c.hechoEn = new Date().toISOString(); c.hechoPor = yo.uid; c.hechoPorNombre = perfilYo.nombre || ""; }
     else { c.hechoEn = null; c.hechoPor = null; c.hechoPorNombre = null; }
     return c;
   }
-
   async function mover(id, estado) {
     const t = tareas.find(x => x.id === id);
     if (!t || t.estado === estado) return;
     const antes = { ...t };
-    Object.assign(t, cambiosDeEstado(estado), { actualizado: null });   // se ve al momento, sin esperar
+    Object.assign(t, cambiosDeEstado(estado), { actualizado: null });
     pintar();
-    try {
-      await updateDoc(doc(db, "tareas", id), cambiosDeEstado(estado));
-    } catch (err) {
-      console.error(err);
-      Object.assign(t, antes); pintar();
-      alert("No se ha podido mover la tarea: " + (err.message || err));
-    }
+    try { await updateDoc(doc(db, "tareas", id), cambiosDeEstado(estado)); }
+    catch (err) { console.error(err); Object.assign(t, antes); pintar(); alert("No se ha podido cambiar el estado: " + (err.message || err)); }
   }
 
   // ---------- Ficha de la tarea ----------
-  const opciones = (lista, sel, vacio) => `<option value="">${vacio}</option>` +
-    lista.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${esc(x.nombre)}</option>`).join("");
+  function opcionesResp(sel) {
+    return `<option value="">Sin asignar</option>
+      <optgroup label="Departamentos">${departamentos.map(d => `<option value="d:${esc(d.id)}" ${sel === "d:" + d.id ? "selected" : ""}>👥 ${esc(d.nombre)}</option>`).join("")}</optgroup>
+      <optgroup label="Personas">${personas.map(p => `<option value="p:${esc(p.id)}" ${sel === "p:" + p.id ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</optgroup>`;
+  }
+  const textoPara = (t, para) => para === "creador" ? `para ${t.creadoPorNombre || "quien la crea"}` : "para el responsable";
+  const pintarRecs = (t, cont) => {
+    const recs = (t.recordatorios || []).slice().sort((a, b) => a.cuando.localeCompare(b.cuando));
+    cont.innerHTML = recs.map(r => `<div class="rec-item"><span>🔔 ${esc(textoRecordatorio(r.cuando))} · ${esc(textoPara(t, r.para))}${r.origen === "auto" ? " · automático" : ""}${r.nota ? " · " + esc(r.nota) : ""}</span>
+      <button type="button" class="link-btn" data-quitar-rec="${esc(r.id)}" style="color:var(--danger);">quitar</button></div>`).join("") || '<p class="info" style="margin:0 0 8px;">Sin recordatorios.</p>';
+  };
 
-  function abrir(id) {
+  function abrir(id, propuesta = null) {
     const nueva = !id;
-    const t = nueva
-      ? { titulo: "", descripcion: "", estado: colMovil === "en_curso" ? "en_curso" : "pendiente", prioridad: "normal",
-          asignadoA: yo.uid, obraId: $("fObra").value || "", fechaLimite: "", comentarios: [] }
-      : tareas.find(x => x.id === id);
+    const base = { titulo: "", descripcion: "", estado: "pendiente", prioridad: "normal", fechaLimite: "", obraId: "", recordatorios: [], comentarios: [] };
+    const t = nueva ? { ...base, ...(propuesta || {}), creadoPor: yo.uid, creadoPorNombre: perfilYo.nombre || "" } : tareas.find(x => x.id === id);
     if (!t) return;
-    const puedeBorrar = nueva ? false : (esAdmin(perfilYo) || t.creadoPor === yo.uid);
+    const recs = { lista: (t.recordatorios || []).map(r => ({ ...r })) };   // copia editable
+    const vista = { ...t, recordatorios: recs.lista };
+    const det = propuesta && propuesta.detectado ? propuesta.detectado : [];
+    const marca = k => det.includes(k) ? "auto" : "";
+    const puedeBorrar = !nueva && (esAdmin(perfilYo) || t.creadoPor === yo.uid);
+    const r = nueva && propuesta && propuesta.responsable ? propuesta.responsable : responsableDe(t);
     const d = $("det");
     d.innerHTML = `<form method="dialog" id="fTarea">
       <h3>${nueva ? "Nueva tarea" : "Tarea"}</h3>
-      <label for="tTitulo">Qué hay que hacer</label>
-      <input type="text" id="tTitulo" required maxlength="140" value="${esc(t.titulo)}" placeholder="p. ej. Pedir presupuesto de ventanas a Cristalería Sóller">
+      ${nueva && propuesta && t.instruccion ? `<div class="detectado">🪄 Esto es lo que ha entendido la app${det.length ? " (resaltado)" : ""}. Revísalo y cambia lo que haga falta.<br><i>«${esc(t.instruccion)}»</i></div>` : ""}
+      <label for="tTitulo">Descripción breve</label>
+      <input type="text" id="tTitulo" required maxlength="140" value="${esc(t.titulo)}" placeholder="p. ej. Llevar un bote de pintura">
+      <div class="fila2">
+        <div><label for="tFecha">Fecha prevista</label><input type="date" id="tFecha" class="${marca("fecha")}" value="${esc(t.fechaLimite || "")}"></div>
+        <div><label for="tObra">Obra</label><select class="campo ${marca("obra")}" id="tObra"><option value="">Ninguna / general</option>${obras.concat(t.obraId && !obras.some(o => o.id === t.obraId) ? [{ id: t.obraId, nombre: t.obraNombre || nombreObra(t.obraId) }] : []).map(o => `<option value="${esc(o.id)}" ${o.id === t.obraId ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select></div>
+      </div>
+      <label for="tResp">Responsable (persona o departamento)</label>
+      <select class="campo ${marca("responsable")}" id="tResp">${opcionesResp(claveResp(r))}</select>
+      <label>Prioridad</label>
+      <div class="prios ${marca("prioridad")}" role="radiogroup" aria-label="Prioridad">${PRIORIDADES.map(p => `<label><input type="radio" name="tPrio" value="${p.id}" ${(t.prioridad || "normal") === p.id ? "checked" : ""}><span>${p.icono} ${p.nombre}</span></label>`).join("")}</div>
+      <label>Estado</label>
+      <div class="estados" role="radiogroup" aria-label="Estado">${ESTADOS.map(e => `<label><input type="radio" name="tEstado" value="${e.id}" ${(t.estado || "pendiente") === e.id ? "checked" : ""}><span>${e.icono} ${e.nombre}</span></label>`).join("")}</div>
       <label for="tDesc">Detalles (opcional)</label>
-      <textarea id="tDesc" maxlength="2000" placeholder="Teléfono, medidas, lo que haga falta saber...">${esc(t.descripcion || "")}</textarea>
-      <div class="estados" role="radiogroup" aria-label="Estado">
-        ${ESTADOS.map(e => `<label><input type="radio" name="tEstado" value="${e.id}" ${t.estado === e.id ? "checked" : ""}><span>${e.icono} ${e.nombre}</span></label>`).join("")}
+      <textarea id="tDesc" maxlength="2000" placeholder="Lo que haga falta saber...">${esc(t.descripcion || "")}</textarea>
+
+      <div class="recs ${marca("recordatorio")}">
+        <h4>🔔 Recordatorios</h4>
+        <div id="listaRecs"></div>
+        <div class="rec-nuevo">
+          <input type="date" id="rDia" value="${esc(t.fechaLimite || fechaLocal())}" aria-label="Día del recordatorio">
+          <input type="time" id="rHora" value="08:00" aria-label="Hora del recordatorio">
+          <select class="campo" id="rPara" aria-label="Para quién"><option value="responsable">Al responsable</option><option value="creador">A quien la crea</option></select>
+          <button type="button" class="secondary" id="rAdd">Añadir</button>
+        </div>
+        <p class="info">Sale una ventana de aviso en la app a esa hora. Puedes poner varios.</p>
       </div>
-      <div class="fila2">
-        <div><label for="tPersona">Quién la hace</label><select class="campo" id="tPersona">${opciones(personas, t.asignadoA, "Sin asignar")}</select></div>
-        <div><label for="tFecha">Para cuándo</label><input type="date" id="tFecha" value="${esc(t.fechaLimite || "")}"></div>
-      </div>
-      <div class="fila2">
-        <div><label for="tObra">Obra (opcional)</label><select class="campo" id="tObra">${opciones(obras, t.obraId, "Ninguna / general")}</select></div>
-        <div><label for="tPrio">Prioridad</label><select class="campo" id="tPrio"><option value="normal">Normal</option><option value="urgente" ${t.prioridad === "urgente" ? "selected" : ""}>Urgente</option></select></div>
-      </div>
-      ${nueva || !t.creadoPorNombre ? "" : `<p class="info">Creada por ${esc(t.creadoPorNombre)}${t.fechaCreacion ? " el " + fechaBonita(t.fechaCreacion) : ""}${t.estado === "hecho" && t.hechoPorNombre ? ` · Hecha por ${esc(t.hechoPorNombre)} el ${fechaBonita(t.hechoEn)}` : ""}</p>`}
+
+      ${nueva ? "" : `<p class="info">Creada por ${esc(t.creadoPorNombre || "—")}${t.fechaCreacion ? " el " + esc(horaCierre(t.fechaCreacion)) : ""}${t.estado === "hecho" && t.hechoPorNombre ? ` · Realizada: ${esc(t.hechoPorNombre)}, ${esc(horaCierre(t.hechoEn))}` : ""}</p>`}
       ${nueva ? "" : `<div class="coments">
         <h4>💬 Comentarios</h4>
         <div id="listaCom">${(t.comentarios || []).map(c => `<div class="com"><b>${esc(c.autor)}</b><time>${fechaBonita(c.fecha, true)}</time><br>${esc(c.texto)}</div>`).join("") || '<p class="info" style="margin:0 0 8px;">Sin comentarios.</p>'}</div>
@@ -293,30 +467,57 @@
       </div>
     </form>`;
     d.showModal();
+    pintarRecs(vista, $("listaRecs"));
+    $("listaRecs").addEventListener("click", e => {
+      const b = e.target.closest("[data-quitar-rec]");
+      if (!b) return;
+      recs.lista = recs.lista.filter(x => x.id !== b.dataset.quitarRec); vista.recordatorios = recs.lista;
+      pintarRecs(vista, $("listaRecs"));
+    });
+    $("rAdd").addEventListener("click", () => {
+      const dia = $("rDia").value, hora = $("rHora").value;
+      if (!dia || !hora) { alert("Pon el día y la hora del recordatorio."); return; }
+      recs.lista.push({ id: nuevoId(), cuando: `${dia}T${hora}`, para: $("rPara").value, origen: "manual", creadoPorNombre: perfilYo.nombre || "", vistoPor: [] });
+      vista.recordatorios = recs.lista;
+      pintarRecs(vista, $("listaRecs"));
+    });
     if (nueva) setTimeout(() => $("tTitulo").focus(), 30);
+    // Al abrir una tarea propia del responsable, cuenta como vista (ya no sale el aviso de «nueva»)
+    if (!nueva && !(t.vistaPor || []).includes(yo.uid) && esResponsable(t, yo.uid, departamentos))
+      updateDoc(doc(db, "tareas", t.id), { vistaPor: arrayUnion(yo.uid) }).catch(() => {});
     $("tCerrar").addEventListener("click", () => d.close());
 
     $("fTarea").addEventListener("submit", async e => {
       e.preventDefault();
       const titulo = $("tTitulo").value.trim();
       if (!titulo) { $("tTitulo").focus(); return; }
-      const persona = personas.find(p => p.id === $("tPersona").value);
-      const obra = obras.find(o => o.id === $("tObra").value);
+      const rv = $("tResp").value;
+      const resp = rv.startsWith("d:") ? (() => { const x = departamentos.find(dd => dd.id === rv.slice(2)); return x && { tipo: "departamento", id: x.id, nombre: x.nombre }; })()
+        : rv.startsWith("p:") ? (() => { const x = personas.find(pp => pp.id === rv.slice(2)); return x && { tipo: "persona", id: x.id, nombre: x.nombre }; })() : null;
+      const obraSel = $("tObra").value;
       const estado = d.querySelector('input[name="tEstado"]:checked')?.value || "pendiente";
+      const respAntes = claveResp(responsableDe(t));
       const datos = {
         titulo, descripcion: $("tDesc").value.trim(),
-        asignadoA: persona ? persona.id : "", asignadoNombre: persona ? persona.nombre : "",
-        obraId: obra ? obra.id : "", obraNombre: obra ? obra.nombre : "",
-        fechaLimite: $("tFecha").value || "", prioridad: $("tPrio").value,
+        responsableTipo: resp ? resp.tipo : "", responsableId: resp ? resp.id : "", responsableNombre: resp ? resp.nombre : "",
+        asignadoA: resp && resp.tipo === "persona" ? resp.id : "", asignadoNombre: resp ? resp.nombre : "",
+        obraId: obraSel, obraNombre: obraSel ? nombreObra(obraSel) : "",
+        fechaLimite: $("tFecha").value || "",
+        prioridad: d.querySelector('input[name="tPrio"]:checked')?.value || "normal",
+        recordatorios: recs.lista,
         actualizado: serverTimestamp()
       };
+      // Si cambia el responsable, el nuevo recibe el aviso de tarea nueva
+      if (!nueva && claveResp(resp) !== respAntes) datos.vistaPor = [];
       const btn = $("tGuardar"); btn.disabled = true; btn.textContent = "Guardando...";
       try {
         if (nueva) {
           await addDoc(collection(db, "tareas"), {
-            ...datos, ...cambiosDeEstado(estado), comentarios: [],
+            ...datos, ...cambiosDeEstado(estado), comentarios: [], vistaPor: [],
+            instruccion: t.instruccion || "",
             creadoPor: yo.uid, creadoPorNombre: perfilYo.nombre || "", fechaCreacion: new Date().toISOString()
           });
+          $("instr").value = "";
         } else {
           await updateDoc(doc(db, "tareas", t.id), estado !== t.estado ? { ...datos, ...cambiosDeEstado(estado) } : datos);
         }
@@ -339,83 +540,138 @@
           t.comentarios = [...(t.comentarios || []), c];
           $("listaCom").innerHTML = t.comentarios.map(x => `<div class="com"><b>${esc(x.autor)}</b><time>${fechaBonita(x.fecha, true)}</time><br>${esc(x.texto)}</div>`).join("");
           $("tCom").value = "";
-        } catch (err) {
-          console.error(err);
-          alert("No se ha podido añadir el comentario: " + (err.message || err));
-        } finally { $("tComBtn").disabled = false; }
+        } catch (err) { console.error(err); alert("No se ha podido añadir el comentario: " + (err.message || err)); }
+        finally { $("tComBtn").disabled = false; }
       };
       $("tComBtn").addEventListener("click", enviar);
       $("tCom").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); enviar(); } });
     }
-
     if (puedeBorrar) $("tBorrar").addEventListener("click", async () => {
-      if (!confirm(`¿Borrar la tarea «${t.titulo}»? No se puede deshacer.`)) return;
+      if (!confirm(`¿Borrar la tarea «${t.titulo}»? Desaparece también del historial. Si ya se hizo, mejor márcala como «Realizado».`)) return;
       try { await deleteDoc(doc(db, "tareas", t.id)); d.close(); }
       catch (err) { console.error(err); alert("No se ha podido borrar: " + (err.message || err)); }
     });
   }
-  $("nuevaBtn").addEventListener("click", () => abrir(null));
+
+  // ---------- Crear desde texto o voz ----------
+  function crearDesdeTexto() {
+    const texto = $("instr").value.trim();
+    if (!texto) { abrir(null); return; }
+    const r = interpretar(texto, {
+      hoy: fechaLocal(), obras,
+      personas: personas.map(p => ({ ...p, alias: p.alias || [] })),
+      departamentos
+    });
+    const recordatorios = r.recordatorios.map(x => ({ ...x, id: nuevoId(), creadoPorNombre: perfilYo.nombre || "", vistoPor: [] }));
+    abrir(null, { ...r, recordatorios, instruccion: texto, obraNombre: r.obraId ? nombreObra(r.obraId) : "" });
+  }
+  $("interpretarBtn").addEventListener("click", crearDesdeTexto);
+  $("manualBtn").addEventListener("click", () => abrir(null));
+
+  const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, escuchando = false;
+  if (!Reconocimiento) { $("micBtn").title = "Este navegador no permite dictar. Usa el micrófono del teclado del móvil."; }
+  $("micBtn").addEventListener("click", () => {
+    if (!Reconocimiento) { alert("Este navegador no permite dictar desde la app. Puedes usar el micrófono del teclado del móvil para escribir la tarea."); $("instr").focus(); return; }
+    if (escuchando) { rec.stop(); return; }
+    rec = new Reconocimiento();
+    rec.lang = "es-ES"; rec.interimResults = true; rec.continuous = false;
+    const previo = $("instr").value.trim();
+    rec.onresult = e => {
+      const txt = Array.from(e.results).map(x => x[0].transcript).join(" ");
+      $("instr").value = (previo ? previo + " " : "") + txt;
+    };
+    rec.onstart = () => { escuchando = true; $("micBtn").classList.add("on"); $("micEstado").textContent = "Escuchando... habla con normalidad"; };
+    rec.onerror = e => { $("micEstado").textContent = e.error === "not-allowed" ? "Hay que dar permiso al micrófono." : "No se ha entendido. Prueba otra vez."; };
+    rec.onend = () => {
+      escuchando = false; $("micBtn").classList.remove("on");
+      if ($("micEstado").textContent.startsWith("Escuchando")) $("micEstado").textContent = "";
+      if ($("instr").value.trim() && $("instr").value.trim() !== previo) crearDesdeTexto();
+    };
+    rec.start();
+  });
+
+  // ---------- Departamentos (quién recibe los avisos de cada uno) ----------
+  function abrirDepartamentos() {
+    const d = $("depDlg");
+    let lista = departamentos.map(x => ({ ...x, miembros: [...(x.miembros || [])] }));
+    const puede = puedeGestionarFichajes(perfilYo);
+    const render = () => {
+      d.innerHTML = `<form method="dialog" id="fDep">
+        <h3>👥 Departamentos</h3>
+        <p class="info" style="margin:0 0 12px;">Cuando una tarea es de un departamento, el aviso les llega a todas las personas marcadas.${puede ? "" : " Solo oficina y administración pueden cambiarlos."}</p>
+        ${lista.map((x, i) => `<div class="dep"><div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" data-nom="${i}" value="${esc(x.nombre)}" style="margin:0;height:38px;font-weight:600;" ${puede ? "" : "disabled"}>
+            ${puede ? `<button type="button" class="link-btn" data-quitar="${i}" style="color:var(--danger);">quitar</button>` : ""}</div>
+          <div class="miembros">${personas.map(p => `<label><input type="checkbox" data-dep="${i}" value="${esc(p.id)}" ${x.miembros.includes(p.id) ? "checked" : ""} ${puede ? "" : "disabled"}> ${esc(p.nombre)}</label>`).join("")}</div></div>`).join("")}
+        ${puede ? '<button type="button" class="secondary" id="depAdd" style="height:40px;">+ Añadir departamento</button>' : ""}
+        <div class="acc"><button type="button" class="secondary" id="depCerrar">Cerrar</button>${puede ? '<button type="submit" class="primary">Guardar</button>' : ""}</div>
+      </form>`;
+      const leer = () => {
+        d.querySelectorAll("[data-nom]").forEach(inp => { lista[+inp.dataset.nom].nombre = inp.value.trim(); });
+        lista.forEach((x, i) => { x.miembros = [...d.querySelectorAll(`[data-dep="${i}"]:checked`)].map(c => c.value); });
+      };
+      d.querySelector("#depCerrar").addEventListener("click", () => d.close());
+      d.querySelectorAll("[data-quitar]").forEach(b => b.addEventListener("click", () => { leer(); lista.splice(+b.dataset.quitar, 1); render(); }));
+      const add = d.querySelector("#depAdd");
+      if (add) add.addEventListener("click", () => { leer(); lista.push({ id: nuevoId(), nombre: "Nuevo departamento", miembros: [] }); render(); });
+      d.querySelector("#fDep").addEventListener("submit", async e => {
+        e.preventDefault(); leer();
+        lista = lista.filter(x => x.nombre);
+        try { await setDoc(doc(db, "config", "tareas"), { departamentos: lista }, { merge: true }); d.close(); }
+        catch (err) { console.error(err); alert("No se ha podido guardar: " + (err.message || err)); }
+      });
+    };
+    render();
+    d.showModal();
+  }
+  $("depBtn").addEventListener("click", abrirDepartamentos);
+
+  // Avisos del sistema (además de la ventana dentro de la app)
+  if ("Notification" in window && Notification.permission === "default") {
+    $("notiBtn").style.display = "";
+    $("notiBtn").addEventListener("click", async () => { try { await Notification.requestPermission(); } catch {} $("notiBtn").style.display = "none"; });
+  }
 
   // ---------- Arranque ----------
   requireAuth(async (user, perfil) => {
-    if (!puedeGestionarFichajes(perfil)) {
-      alert("El tablero de tareas es para la oficina y dirección.");
-      window.location.href = "dashboard.html";
-      return;
-    }
     yo = user; perfilYo = perfil;
     $("userName").textContent = perfil.nombre || user.email;
-
-    // Personas a las que se puede asignar: dirección y oficina
     try {
       const s = await getDocs(collection(db, "usuarios"));
       personas = s.docs.map(d => ({ id: d.id, ...d.data() }))
-        .filter(u => ["admin", "oficina"].includes(u.rol) && u.activo !== false)
-        .map(u => ({ id: u.id, nombre: u.nombre || u.email || "Sin nombre" }));
-    } catch (err) {
-      console.warn("Sin permiso para leer usuarios; se usan los nombres de las tareas", err);
-    }
-    if (!personas.some(p => p.id === user.uid)) personas.push({ id: user.uid, nombre: perfil.nombre || user.email });
+        .filter(u => u.activo !== false)
+        .map(u => ({ id: u.id, nombre: u.nombre || u.email || "Sin nombre", alias: u.alias || (u.rol === "admin" && u.nombre === "Admin" ? ["Andrés", "Andres"] : []) }))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre));
+    } catch (err) { console.warn("Sin permiso para leer usuarios", err); }
+    if (!personas.some(p => p.id === user.uid)) personas.push({ id: user.uid, nombre: perfil.nombre || user.email, alias: [] });
     try {
       const s = await getDocs(collection(db, "obras"));
-      obras = s.docs.map(d => ({ id: d.id, nombre: d.data().nombre || "Sin nombre", estado: d.data().cerrada ? "cerrada" : (d.data().gestion || {}).estado }))
-        .filter(o => o.estado !== "terminada" && o.estado !== "cerrada")
+      todasObras = s.docs.map(d => ({ id: d.id, nombre: d.data().nombre || "Sin nombre", direccion: d.data().direccion || "", cerrada: !!d.data().cerrada, estado: (d.data().gestion || {}).estado }))
         .sort((a, b) => a.nombre.localeCompare(b.nombre));
+      obras = todasObras.filter(o => !o.cerrada && o.estado !== "terminada");
     } catch (err) { console.error(err); }
 
-    const pintarFiltros = () => {
-      const sel = $("fPersona").value;
-      $("fPersona").innerHTML = '<option value="">Cualquier persona</option>' +
-        personas.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)).map(p => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join("") +
-        '<option value="__nadie">Sin asignar</option>';
-      $("fPersona").value = sel;
-      const selO = $("fObra").value;
-      $("fObra").innerHTML = '<option value="">Todas las obras</option><option value="__ninguna">Sin obra (general)</option>' +
-        obras.map(o => `<option value="${esc(o.id)}">${esc(o.nombre)}</option>`).join("");
-      $("fObra").value = selO;
-    };
-    pintarFiltros();
+    onSnapshot(doc(db, "config", "tareas"), s => {
+      const d = s.exists() ? s.data().departamentos : null;
+      departamentos = Array.isArray(d) && d.length ? d : DEPARTAMENTOS_INICIALES;
+      pintarFiltros(); pintar();
+    }, () => {});
 
-    // En tiempo real: lo que cambie una persona lo ven las demás al momento
     onSnapshot(collection(db, "tareas"), snap => {
       tareas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      // Personas que salen en tareas y no están en la lista (si no se pueden leer los usuarios)
-      let nuevas = false;
-      tareas.forEach(t => {
-        if (t.asignadoA && !personas.some(p => p.id === t.asignadoA)) { personas.push({ id: t.asignadoA, nombre: t.asignadoNombre || "—" }); nuevas = true; }
-      });
-      if (nuevas) pintarFiltros();
+      pintarFiltros();
       pintar();
     }, err => {
       console.error(err);
-      $("columnas").innerHTML = `<div class="card"><div class="placeholder">No se han podido cargar las tareas.<br><span style="font-size:11px;">${esc(err.message || err)}</span></div></div>`;
+      $("cuerpo").innerHTML = `<tr><td colspan="10" class="vacio-t">No se han podido cargar las tareas.<br><span style="font-size:11px;">${esc(err.message || err)}</span></td></tr>`;
     });
 
-    // Abrir una tarea concreta (?t=id), p. ej. desde el inicio
     const tid = new URLSearchParams(location.search).get("t");
-    if (tid) { ver = "todas"; setTimeout(() => abrir(tid), 800); }
+    if (tid) setTimeout(() => { $("verHechas").checked = true; abrir(tid); }, 900);
   });
 </script>
 <script type="module" src="js/actualizacion.js"></script>
+<script type="module" src="js/avisos.js"></script>
 </body>
 </html>

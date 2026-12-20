@@ -82,17 +82,21 @@
       menu.appendChild(b);
     }
     if (esAdmin(perfil)) bloque("🏗️", "Obras", "Panel de obras, presupuestos y partes diarios", "panel.html", true);
-    if (puedeGestionarFichajes(perfil)) {
-      bloque("✅", "Tareas", "Tablero de tareas de la oficina", "tareas.html");
+    // Gestión de tareas: para todos los usuarios
+    bloque("✅", "Gestión de tareas", "Crear, asignar y seguir las tareas", "tareas.html");
+    {
       const bTareas = menu.lastElementChild;
-      getDocs(query(collection(db, "tareas"), where("asignadoA", "==", user.uid))).then(s => {
-        const r = resumenPersona(s.docs.map(d => d.data()), user.uid, hoy());
+      Promise.all([getDocs(collection(db, "tareas")), getDoc(doc(db, "config", "tareas")).catch(() => null)]).then(([s, c]) => {
+        const deps = c && c.exists() && Array.isArray(c.data().departamentos) ? c.data().departamentos : [];
+        const r = resumenPersona(s.docs.map(d => d.data()), user.uid, hoy(), deps);
         const partes = [];
         if (r.abiertas) partes.push(`${r.abiertas} pendiente${r.abiertas === 1 ? "" : "s"}`);
         if (r.hoy) partes.push(`${r.hoy} para hoy`);
         if (r.vencidas) partes.push(`<b style="display:inline;font-size:12px;color:var(--danger);">${r.vencidas} vencida${r.vencidas === 1 ? "" : "s"}</b>`);
         bTareas.querySelector(".txt span").innerHTML = partes.length ? "Tienes " + partes.join(" · ") : "No tienes tareas pendientes";
       }).catch(() => {});
+    }
+    if (puedeGestionarFichajes(perfil)) {
       bloque("📝", "Registro de asistencia", "Apuntar horas, horas extra y faltas", "registro.html", !esAdmin(perfil));
       if (!esAdmin(perfil)) bloque("🏗️", "Obras", "Partes diarios de cada obra, con fotos", "partes.html");
       bloque("👥", "RRHH", esAdmin(perfil) ? "Directorio, ausencias, horas extra, pagos y coste por obra" : "Directorio, ausencias y vacaciones, horas extra", "ausencias.html");
@@ -162,5 +166,6 @@
   });
 </script>
 <script type="module" src="js/actualizacion.js"></script>
+<script type="module" src="js/avisos.js"></script>
 </body>
 </html>
