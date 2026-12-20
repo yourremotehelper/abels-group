@@ -6,7 +6,7 @@ const lib = () => import("https://www.gstatic.com/firebasejs/10.12.2/firebase-me
 import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Clave pública de Firebase (Configuración del proyecto > Cloud Messaging > Certificados de push web)
-export const VAPID = "";
+export const VAPID = "BApgapyGTp0nxMMs05E8pcsgaTJT4XDEQjSjLnNkwWM7MYqqaXlg1lpkXyGgYNaM8MUii7nbgNzPThdh80X0aac";
 
 export async function avisosDisponibles() {
   try { return !!VAPID && "Notification" in window && "serviceWorker" in navigator && await (await lib()).isSupported(); } catch { return false; }
