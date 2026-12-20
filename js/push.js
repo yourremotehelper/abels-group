@@ -12,6 +12,20 @@ export async function avisosDisponibles() {
   try { return !!VAPID && "Notification" in window && "serviceWorker" in navigator && await (await lib()).isSupported(); } catch { return false; }
 }
 
+// Explica por qué no se pueden activar en este dispositivo (o "" si sí se puede)
+export async function motivoSinAvisos() {
+  const ios = /iphone|ipad/i.test(navigator.userAgent);
+  const instalada = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (!("Notification" in window) || !("serviceWorker" in navigator))
+    return ios && !instalada ? "En iPhone hay que abrir la app desde su icono de la pantalla de inicio (no desde Safari)."
+      : ios ? "Este iPhone necesita iOS 16.4 o más nuevo para recibir avisos. Actualízalo en Ajustes > General > Actualización de software."
+      : "Este navegador no permite avisos. Prueba con Chrome.";
+  try { if (!(await (await lib()).isSupported())) return "Este navegador no permite avisos. Prueba con Chrome (Android) o Safari con la app en la pantalla de inicio (iPhone)."; }
+  catch { return "No se ha podido cargar el sistema de avisos. Comprueba la conexión a internet y vuelve a abrir la app."; }
+  if (Notification.permission === "denied") return "Los avisos están bloqueados para esta app. Actívalos en los ajustes del móvil (Notificaciones) y vuelve a abrir la app.";
+  return "";
+}
+
 // Registra este dispositivo. pedir = true muestra la pregunta de permiso (solo tras tocar un botón)
 export async function activarAvisos(pedir = false) {
   if (!(await avisosDisponibles()) || !auth.currentUser) return "no-disponible";

@@ -214,7 +214,7 @@
     responsableDe, esResponsable, textoRecordatorio, DEPARTAMENTOS_INICIALES
   } from "./js/tareas.js";
   import { interpretar } from "./js/interpretar.js";
-  import { activarAvisos, avisosDisponibles } from "./js/push.js";
+  import { activarAvisos, motivoSinAvisos } from "./js/push.js";
 
   const $ = id => document.getElementById(id);
   $("backBtn").addEventListener("click", () => window.location.href = "dashboard.html");
@@ -628,17 +628,20 @@
   }
   $("depBtn").addEventListener("click", abrirDepartamentos);
 
-  // Avisos en el móvil con la app cerrada
-  avisosDisponibles().then(ok => {
-    if (!ok || Notification.permission === "granted") return;
-    $("notiBtn").style.display = "";
-    $("notiBtn").addEventListener("click", async () => {
-      try {
-        const r = await activarAvisos(true);
-        if (r === "ok") { $("notiBtn").style.display = "none"; alert("Listo: este dispositivo recibirá los avisos de tareas."); }
-        else if (r === "denied") alert("Has bloqueado los avisos. Se pueden activar desde los ajustes del móvil, en las notificaciones de la app.");
-      } catch (e) { console.error(e); alert("No se han podido activar los avisos en este dispositivo."); }
-    });
+  // Avisos en el móvil con la app cerrada: el botón siempre está y, si no se puede, explica por qué
+  $("notiBtn").style.display = "";
+  const pintarNoti = () => { try { $("notiBtn").textContent = Notification.permission === "granted" ? "🔔 Avisos activados" : "🔔 Activar avisos en este dispositivo"; } catch {} };
+  pintarNoti();
+  $("notiBtn").addEventListener("click", async () => {
+    const motivo = await motivoSinAvisos();
+    if (motivo) { alert(motivo); return; }
+    try {
+      const r = await activarAvisos(true);
+      if (r === "ok") alert("Listo: este dispositivo recibirá los avisos de tareas aunque la app esté cerrada.");
+      else if (r === "denied") alert("Has bloqueado los avisos. Se pueden activar desde los ajustes del móvil, en las notificaciones de la app.");
+      else if (r !== "default") alert("No se han podido activar (" + r + "). Cierra la app, vuelve a abrirla y prueba otra vez.");
+    } catch (e) { console.error(e); alert("No se han podido activar los avisos: " + (e.message || e)); }
+    pintarNoti();
   });
 
   // ---------- Arranque ----------
