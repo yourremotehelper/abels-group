@@ -158,6 +158,13 @@
       filas.push({ obra: nombreObra(oid), ...f, empleadoNombre: nombreReal(f.empleadoId, f.empleadoNombre) });
     }));
     filas.sort((a, b) => ((a.empleadoNombre || "") + a.fecha).localeCompare((b.empleadoNombre || "") + b.fecha));
+    // Firmas de los trabajadores aceptando sus horas
+    try {
+      const fSnap = await getDocs(query(collection(db, "firmas"), where("fecha", ">=", desde), where("fecha", "<=", hasta)));
+      const porClave = {};
+      fSnap.forEach(d => { const x = d.data(); porClave[x.fecha + "_" + x.empleadoId] = x; });
+      filas.forEach(f => { f.firma = porClave[f.fecha + "_" + f.empleadoId] || null; });
+    } catch (err) { console.error(err); }
 
     // Ausencias que se solapan con el rango (de los trabajadores de la obra elegida, si hay filtro de obra)
     const ausSnap = await getDocs(query(collection(db, "ausencias"), where("desde", "<=", hasta)));
@@ -197,7 +204,7 @@
   const extra = f => Number(f.horasExtra) || 0;
   const num = n => n ? Math.round(n * 100) / 100 : "";
 
-  const cabecera = ["Trabajador", "Fecha", "Obra", "Entrada", "Salida", "Horas trabajadas", "Normales", "Extra", "Conduce", "Tarjeta", "Registrado", "Registrado por", "Corregido", "Motivo corrección", "Presencia confirmada", "Ubicación entrada", "Ubicación salida"];
+  const cabecera = ["Trabajador", "Fecha", "Obra", "Entrada", "Salida", "Horas trabajadas", "Normales", "Extra", "Conduce", "Tarjeta", "Registrado", "Registrado por", "Corregido", "Motivo corrección", "Presencia confirmada", "Ubicación entrada", "Ubicación salida", "Firmado por el trabajador"];
 
   function filaDatos(f) {
     return [
@@ -217,7 +224,8 @@
       f.ultimaModificacion ? `${f.ultimaModificacion.motivo || ""} (${f.ultimaModificacion.porNombre || ""})` : "",
       f.presenciaConfirmada === false ? "NO estuvo" : f.cerradoPorNombre ? "Sí (" + f.cerradoPorNombre + ")" : "",
       ubicacionTexto(f.gpsEntrada),
-      ubicacionTexto(f.gpsSalida)
+      ubicacionTexto(f.gpsSalida),
+      f.firma ? `Sí (${f.firma.firmadoEn || ""})${f.firma.horas && f.firma.horas !== `${f.horaEntrada || "--:--"} a ${f.horaSalida || "--:--"}${Number(f.horasExtra) ? ` (+${f.horasExtra} h extra)` : ""}` ? " · horas cambiadas después" : ""}` : ""
     ];
   }
 
@@ -296,7 +304,7 @@
     pdf.setFontSize(9);
     pdf.text(filtros + "  ·  Documento interno: no sustituye al registro oficial de jornada", 14, 20);
     pdf.text(`Total: ${filas.length} fichajes · ${totalHoras(filas)} horas trabajadas · ${totalExtra(filas)} horas extra · ${filas.ausencias.length} ausencias`, 14, 25);
-    const colsPdf = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14];
+    const colsPdf = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 17];
     pdf.autoTable({
       startY: 29,
       head: [colsPdf.map(i => cabecera[i])],

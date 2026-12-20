@@ -32,6 +32,13 @@
   .comp-item { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 3px 0; }
   .chip.comp { background: #E8EEF8; color: #2F5597; }
   @media (max-width: 420px) { .comp-form { grid-template-columns: 80px 1fr; } .comp-form button { grid-column: 1 / -1; } }
+  .firma-box { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 8px; background: var(--surface); }
+  .firma-box b { font-size: 13px; }
+  .firma-pad { display: block; width: 100%; max-width: 420px; height: 120px; margin: 6px 0; background: #fff; border: 1px solid var(--border); border-radius: 6px; touch-action: none; cursor: crosshair; }
+  .firma-img { display: block; max-width: 260px; height: 80px; object-fit: contain; background: #fff; border: 1px solid var(--border); border-radius: 6px; margin: 6px 0; }
+  .firma-acc { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .firma-acc button.secondary, .firma-acc button.primary { width: auto; height: 36px; padding: 0 14px; font-size: 13px; margin: 0; }
+  .firma-aviso { font-size: 12px; color: var(--danger); font-weight: 600; }
   .sel-motivo { margin: 8px 0 0 !important; height: 38px !important; font-size: 13px !important; border-color: var(--danger) !important; }
 </style>
 </head>
@@ -142,6 +149,8 @@
   let cfg = null;
   let ausencias = {};
   let compensaciones = {};   // empleadoId -> [{ id, horas, motivo }] del día
+  let firmas = {};           // empleadoId -> firma del trabajador de ese día
+  const firmando = new Set(); // filas con el recuadro para firmar abierto
   const abiertosComp = new Set();
   let filas = [];   // { empId, nombre, existente: {obraId, docId, ...} | null, obraId, entrada, salida }
 
@@ -204,6 +213,12 @@
       .sort((a, b) => (a.nombre || "").localeCompare(b.nombre || ""));
     ausencias = aus;
     compensaciones = {};
+    firmas = {};
+    firmando.clear();
+    try {
+      const fs = await getDocs(query(collection(db, "firmas"), where("fecha", "==", fecha)));
+      fs.forEach(d => { const x = d.data(); firmas[x.empleadoId] = { id: d.id, ...x }; });
+    } catch (err) { console.error(err); }
     try {
       const cs = await getDocs(query(collection(db, "compensaciones"), where("fecha", "==", fecha)));
       cs.forEach(d => { const c = { id: d.id, ...d.data() }; (compensaciones[c.empleadoId] ||= []).push(c); });
@@ -408,6 +423,91 @@
     return `<span class="chip ok">${esc(horas)}${extra}</span>`;
   }
 
+  // ---------- Firma del trabajador: acepta las horas de ese día firmando con el dedo ----------
+  const textoHorasFirmadas = e => `${e.horaEntrada || "--:--"} a ${e.horaSalida || "--:--"}${Number(e.horasExtra) ? ` (+${e.horasExtra} h extra)` : ""}`;
+  function cajaFirma(f) {
+    const e = f.existente;
+    if (!e || !e.horaEntrada || e.presenciaConfirmada === false) return "";   // solo cuando hay horas guardadas
+    const fm = firmas[f.empId];
+    const horasHoy = textoHorasFirmadas(e);
+    if (fm && !firmando.has(f.empId)) {
+      const cambio = fm.horas && fm.horas !== horasHoy;
+      return `<div class="firma-box">
+        <b>✍️ Firmado por ${esc(f.nombre)}</b>
+        <img class="firma-img" src="${fm.firma}" alt="Firma de ${esc(f.nombre)}">
+        <div style="font-size:12px;color:var(--text-muted);">Acepta ${esc(fm.horas || "")} · firmado el ${esc(fm.firmadoEn || "")}</div>
+        ${cambio ? `<div class="firma-aviso">Las horas han cambiado después de firmar (ahora ${esc(horasHoy)}). Conviene que vuelva a firmar.</div>` : ""}
+        <div class="firma-acc" style="margin-top:6px;"><button class="link-btn b-refirmar">volver a firmar</button></div>
+      </div>`;
+    }
+    return `<div class="firma-box">
+      <b>✍️ Firma de ${esc(f.nombre)}</b>
+      <div style="font-size:12px;color:var(--text-muted);">Firmando, acepta que ha trabajado de ${esc(horasHoy)} este día.</div>
+      <canvas class="firma-pad" aria-label="Recuadro para firmar con el dedo"></canvas>
+      <div class="firma-acc">
+        <button class="primary b-firma-ok" disabled>Guardar firma</button>
+        <button class="secondary b-firma-borrar">Borrar</button>
+        ${fm ? '<button class="link-btn b-firma-cancelar">cancelar</button>' : ""}
+      </div>
+    </div>`;
+  }
+
+  function enlazarFirma(f, div) {
+    const re = div.querySelector(".b-refirmar");
+    if (re) re.addEventListener("click", () => { firmando.add(f.empId); pintar(); });
+    const canc = div.querySelector(".b-firma-cancelar");
+    if (canc) canc.addEventListener("click", () => { firmando.delete(f.empId); pintar(); });
+    const c = div.querySelector(".firma-pad");
+    if (!c) return;
+    const ok = div.querySelector(".b-firma-ok");
+    const escala = window.devicePixelRatio || 1;
+    c.width = c.clientWidth * escala; c.height = c.clientHeight * escala;
+    const ctx = c.getContext("2d");
+    ctx.scale(escala, escala);
+    ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#1a1a1a";
+    let dibujando = false, trazos = 0, ultimo = null;
+    const punto = ev => { const r = c.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+    c.addEventListener("pointerdown", ev => { ev.preventDefault(); c.setPointerCapture(ev.pointerId); dibujando = true; ultimo = punto(ev); ctx.beginPath(); ctx.arc(ultimo.x, ultimo.y, 1, 0, Math.PI * 2); ctx.fillStyle = "#1a1a1a"; ctx.fill(); });
+    c.addEventListener("pointermove", ev => {
+      if (!dibujando) return;
+      const p = punto(ev);
+      ctx.beginPath(); ctx.moveTo(ultimo.x, ultimo.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ultimo = p;
+    });
+    const fin = () => { if (dibujando) { dibujando = false; trazos++; ok.disabled = false; } };
+    c.addEventListener("pointerup", fin); c.addEventListener("pointercancel", fin); c.addEventListener("pointerleave", fin);
+    div.querySelector(".b-firma-borrar").addEventListener("click", () => { ctx.clearRect(0, 0, c.width, c.height); trazos = 0; ok.disabled = true; });
+    ok.addEventListener("click", () => guardarFirma(f, c, ok));
+  }
+
+  // Se guarda la imagen de la firma (fondo blanco, tamaño reducido) junto con las horas que acepta
+  async function guardarFirma(f, c, btn) {
+    const e = f.existente;
+    const ancho = 480, alto = Math.round(ancho * c.height / c.width);
+    const out = document.createElement("canvas"); out.width = ancho; out.height = alto;
+    const o = out.getContext("2d"); o.fillStyle = "#fff"; o.fillRect(0, 0, ancho, alto); o.drawImage(c, 0, 0, ancho, alto);
+    const fecha = fechaInput.value;
+    const datos = {
+      fecha, empleadoId: f.empId, empleadoNombre: f.nombre, obraId: e.obraId,
+      horas: textoHorasFirmadas(e),
+      firma: out.toDataURL("image/png"),
+      firmadoEn: `${fechaBonita(fechaLocal())} ${horaLocal()}`,
+      recogidaPorUid: auth.currentUser ? auth.currentUser.uid : "",
+      recogidaPorNombre: perfil.nombre || ""
+    };
+    btn.disabled = true; btn.textContent = "Guardando...";
+    try {
+      await setDoc(doc(db, "firmas", `${fecha}_${f.empId}`), { ...datos, registradoEn: serverTimestamp() });
+      firmas[f.empId] = datos;
+      firmando.delete(f.empId);
+      pintar();
+    } catch (err) {
+      console.error(err);
+      alert("No se ha podido guardar la firma. Inténtalo otra vez.");
+      btn.disabled = false; btn.textContent = "Guardar firma";
+    }
+  }
+
   function pintar() {
     const texto = buscador.value.trim().toLowerCase();
     const estado = document.getElementById("filtroEstado").value;
@@ -458,6 +558,7 @@
           ${f.existente ? '<button class="link-btn b-borrar" style="color:var(--danger);">borrar fichaje</button>' : ""}
         </div>
         ${abiertosComp.has(f.empId) ? cajaComp(f) : ""}
+        ${cajaFirma(f)}
         ${esFalta(f) ? `<select class="campo sel-motivo" aria-label="Motivo de la ausencia">${opcionesMotivo()}</select>` : ""}
       </div>
     `).join("");
@@ -528,6 +629,7 @@
       });
       const bBorrar = div.querySelector(".b-borrar");
       if (bBorrar) bBorrar.addEventListener("click", () => borrar(f));
+      enlazarFirma(f, div);
     });
 
     actualizarBoton();
